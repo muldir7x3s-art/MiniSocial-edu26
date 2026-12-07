@@ -1,0 +1,1997 @@
+<!DOCTYPE html>
+<html lang="mn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Нийгэм Судлал VIII - Minecraft Ертөнц</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Pixel/Blocky & Clean Cyrillic Support -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Rubik:wght@400;500;700;900&display=swap" rel="stylesheet">
+    <!-- Tone.js for Retro Game Sound Effects -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+
+    <style>
+        /* Minecraft Theme Custom Styles */
+        :root {
+            --mc-grass: #5b8731;
+            --mc-grass-dark: #3f6120;
+            --mc-dirt: #866043;
+            --mc-dirt-dark: #593d29;
+            --mc-stone: #7d7d7d;
+            --mc-stone-dark: #545454;
+            --mc-stone-light: #a8a8a8;
+            --mc-wood: #9c7f4e;
+            --mc-wood-dark: #6b532c;
+            --mc-diamond: #4aedd9;
+            --mc-emerald: #17dd62;
+            --mc-gold: #fcee4b;
+            --mc-redstone: #ff3333;
+            --mc-obsidian: #1d1526;
+        }
+
+        body {
+            font-family: 'Rubik', sans-serif;
+            background-color: #78a7ff; /* Minecraft Sky Blue */
+            background-image: 
+                linear-gradient(to bottom, #5c94fc 0%, #9ec2ff 68%, #5b8731 68%, #476e23 73%, #866043 73%, #593d29 100%);
+            background-attachment: fixed;
+            min-height: 100vh;
+            user-select: none;
+            overflow-x: hidden;
+            position: relative;
+        }
+
+        /* Moving Pixel Clouds & Sun */
+        .mc-sun {
+            position: fixed;
+            top: 72px;
+            right: 8%;
+            width: 64px;
+            height: 64px;
+            background: #fff799;
+            border: 4px solid #fcee4b;
+            box-shadow: 0 0 35px rgba(252, 238, 75, 0.85);
+            z-index: 0;
+            pointer-events: none;
+        }
+
+        .mc-cloud {
+            position: fixed;
+            background: rgba(255, 255, 255, 0.85);
+            box-shadow: 0 6px 0 rgba(200, 215, 240, 0.9);
+            z-index: 0;
+            pointer-events: none;
+            animation: driftCloud linear infinite;
+        }
+        .mc-cloud::before, .mc-cloud::after {
+            content: '';
+            position: absolute;
+            background: inherit;
+        }
+        .cloud-1 { width: 140px; height: 32px; top: 110px; left: -160px; animation-duration: 55s; }
+        .cloud-1::before { width: 70px; height: 22px; top: -18px; left: 25px; }
+        .cloud-2 { width: 180px; height: 36px; top: 185px; left: -220px; animation-duration: 75s; animation-delay: -20s; }
+        .cloud-2::before { width: 90px; height: 24px; top: -20px; left: 40px; }
+        .cloud-3 { width: 110px; height: 26px; top: 85px; left: -140px; animation-duration: 45s; animation-delay: -32s; }
+
+        @keyframes driftCloud {
+            from { transform: translateX(0); }
+            to { transform: translateX(calc(100vw + 300px)); }
+        }
+
+        /* Enchantment Glint & Particle Effects */
+        @keyframes glintSweep {
+            0% { background-position: -200% 0; }
+            100% { background-position: 200% 0; }
+        }
+        .mc-enchanted {
+            background-image: linear-gradient(115deg, transparent 30%, rgba(192, 132, 252, 0.25) 50%, transparent 70%);
+            background-size: 200% 100%;
+            animation: glintSweep 4s infinite linear;
+        }
+
+        @keyframes popParticle {
+            0% { transform: translate(0, 0) scale(1); opacity: 1; }
+            100% { transform: translate(var(--tx), var(--ty)) scale(0.3); opacity: 0; }
+        }
+        .xp-particle {
+            position: fixed;
+            pointer-events: none;
+            z-index: 100;
+            font-size: 22px;
+            animation: popParticle 0.9s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+
+        /* Minecraft Advancement Toast Banner */
+        @keyframes toastSlide {
+            0% { transform: translateY(-120%); opacity: 0; }
+            15% { transform: translateY(0); opacity: 1; }
+            85% { transform: translateY(0); opacity: 1; }
+            100% { transform: translateY(-120%); opacity: 0; }
+        }
+        .mc-advancement-toast {
+            position: fixed;
+            top: 84px;
+            right: 20px;
+            z-index: 90;
+            background: #212121;
+            border: 4px solid #555555;
+            outline: 3px solid #000000;
+            box-shadow: 0 8px 20px rgba(0,0,0,0.6);
+            padding: 12px 18px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            animation: toastSlide 4s ease-in-out forwards;
+        }
+
+        .avatar-card {
+            border: 3px solid #555;
+            background: #1a1a1a;
+            cursor: pointer;
+            transition: all 0.15s;
+        }
+        .avatar-card.selected {
+            border-color: #17dd62;
+            background: #223b26;
+            box-shadow: 0 0 12px rgba(23, 221, 98, 0.5);
+            transform: scale(1.04);
+        }
+
+        .pixel-font {
+            font-family: 'Press Start 2P', monospace;
+            letter-spacing: 1px;
+        }
+
+        /* Classic Minecraft 3D Bevel Panel */
+        .mc-panel {
+            background-color: #c6c6c6;
+            border: 4px solid #000000;
+            box-shadow: 
+                inset 4px 4px 0px #ffffff,
+                inset -4px -4px 0px #555555,
+                0 8px 0 rgba(0,0,0,0.4);
+            border-radius: 2px;
+        }
+
+        .mc-panel-dark {
+            background-color: #262626;
+            border: 4px solid #000000;
+            box-shadow: 
+                inset 4px 4px 0px #4a4a4a,
+                inset -4px -4px 0px #121212,
+                0 6px 0 rgba(0,0,0,0.5);
+            color: #ffffff;
+        }
+
+        .mc-panel-book {
+            background-color: #f4ebd0;
+            border: 4px solid #4a3219;
+            box-shadow: 
+                inset 4px 4px 0px #fff9e6,
+                inset -4px -4px 0px #cbb88a,
+                0 8px 0 rgba(0,0,0,0.4);
+            color: #2b1d0e;
+        }
+
+        /* Classic Minecraft Buttons */
+        .mc-btn {
+            background-color: #7d7d7d;
+            color: #ffffff;
+            text-shadow: 2px 2px 0px #3f3f3f;
+            border: 3px solid #000000;
+            box-shadow: 
+                inset 3px 3px 0px #ababab,
+                inset -3px -3px 0px #4d4d4d;
+            transition: transform 0.05s, filter 0.1s;
+            cursor: pointer;
+            font-weight: 700;
+        }
+
+        .mc-btn:hover:not(:disabled) {
+            background-color: #8b9bb4;
+            box-shadow: 
+                inset 3px 3px 0px #bdc9db,
+                inset -3px -3px 0px #576375;
+            filter: brightness(1.05);
+        }
+
+        .mc-btn:active:not(:disabled) {
+            transform: translateY(2px);
+            box-shadow: 
+                inset 3px 3px 0px #4d4d4d,
+                inset -3px -3px 0px #ababab;
+        }
+
+        .mc-btn:disabled {
+            background-color: #4a4a4a;
+            color: #888888;
+            box-shadow: inset 2px 2px 0px #333333;
+            cursor: not-allowed;
+        }
+
+        .mc-btn-green {
+            background-color: #4b8b3b;
+            box-shadow: 
+                inset 3px 3px 0px #72b85f,
+                inset -3px -3px 0px #2b5420;
+        }
+        .mc-btn-green:hover:not(:disabled) {
+            background-color: #58a145;
+            box-shadow: 
+                inset 3px 3px 0px #85d171,
+                inset -3px -3px 0px #336326;
+        }
+
+        .mc-btn-diamond {
+            background-color: #2cb5a4;
+            color: #082b27;
+            text-shadow: 1px 1px 0px #8bf7ea;
+            box-shadow: 
+                inset 3px 3px 0px #7ef5e6,
+                inset -3px -3px 0px #197368;
+        }
+        .mc-btn-diamond:hover:not(:disabled) {
+            background-color: #36cbb8;
+        }
+
+        .mc-btn-gold {
+            background-color: #d9a726;
+            color: #2b1d02;
+            text-shadow: 1px 1px 0px #ffe58f;
+            box-shadow: 
+                inset 3px 3px 0px #ffd666,
+                inset -3px -3px 0px #8c670d;
+        }
+
+        .mc-btn-red {
+            background-color: #b82c2c;
+            box-shadow: 
+                inset 3px 3px 0px #e05858,
+                inset -3px -3px 0px #701515;
+        }
+
+        /* Minecraft Inventory Slot */
+        .mc-slot {
+            background-color: #8b8b8b;
+            border: 3px solid #373737;
+            box-shadow: 
+                inset 3px 3px 0px #373737,
+                inset -3px -3px 0px #ffffff;
+        }
+
+        /* Input Field */
+        .mc-input {
+            background-color: #000000;
+            color: #ffffff;
+            border: 3px solid #a0a0a0;
+            box-shadow: inset 2px 2px 0px #222222;
+            outline: none;
+        }
+        .mc-input:focus {
+            border-color: #fcee4b;
+        }
+
+        /* XP Bar */
+        .mc-xp-bar-bg {
+            background-color: #1f291c;
+            border: 2px solid #000000;
+            height: 14px;
+            position: relative;
+        }
+        .mc-xp-bar-fill {
+            background: linear-gradient(to bottom, #80ff20 0%, #44a808 100%);
+            height: 100%;
+            transition: width 0.5s ease-out;
+        }
+
+        /* Block Floating Animation */
+        @keyframes floatBlock {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-6px); }
+        }
+        .float-block {
+            animation: floatBlock 3s ease-in-out infinite;
+        }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 12px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #555555;
+            border-left: 2px solid #000;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #9e9e9e;
+            border: 2px solid #000;
+            box-shadow: inset 2px 2px 0 #fff;
+        }
+    </style>
+</head>
+<body class="text-gray-900 flex flex-col justify-between">
+
+    <!-- Animated Minecraft Sky Background Elements -->
+    <div class="mc-sun hidden sm:block"></div>
+    <div class="mc-cloud cloud-1"></div>
+    <div class="mc-cloud cloud-2"></div>
+    <div class="mc-cloud cloud-3"></div>
+
+    <!-- Advancement Toast Container -->
+    <div id="advancement-container"></div>
+
+    <!-- Top Navigation / HUD -->
+    <header class="w-full bg-[#2b2b2b] border-b-4 border-black text-white px-4 py-3 shadow-lg sticky top-0 z-40">
+        <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3">
+            <!-- Brand / Title -->
+            <div class="flex items-center gap-3 cursor-pointer" onclick="goHome()">
+                <!-- Grass Block SVG Icon -->
+                <svg class="w-10 h-10 shrink-0 drop-shadow" viewBox="0 0 32 32">
+                    <rect x="2" y="2" width="28" height="28" fill="#866043" stroke="#000" stroke-width="2"/>
+                    <rect x="2" y="2" width="28" height="10" fill="#5b8731" stroke="#000" stroke-width="2"/>
+                    <rect x="6" y="12" width="4" height="4" fill="#5b8731"/>
+                    <rect x="18" y="12" width="6" height="5" fill="#5b8731"/>
+                    <rect x="10" y="18" width="4" height="4" fill="#593d29"/>
+                    <rect x="22" y="22" width="4" height="4" fill="#593d29"/>
+                </svg>
+                <div>
+                    <h1 class="font-black text-base sm:text-xl tracking-wide text-[#fcee4b] drop-shadow-[2px_2px_0_#000]">
+                        НИЙГЭМ СУДЛАЛ VIII
+                    </h1>
+                    <p class="text-xs text-gray-300">Minecraft Сургалтын Ертөнц • 8-р анги</p>
+                </div>
+            </div>
+
+            <!-- Active Student HUD (Shown when logged in as student) -->
+            <div id="student-hud" class="hidden flex-wrap items-center gap-3 sm:gap-5 bg-[#1a1a1a] px-3 py-1.5 border-2 border-[#555]">
+                <div class="flex items-center gap-2">
+                    <span id="hud-student-avatar" class="text-2xl bg-[#333] p-1 border border-black">🧑‍🎓</span>
+                    <div>
+                        <div id="hud-student-name" class="font-bold text-sm text-white leading-tight">Сурагч</div>
+                        <div class="flex items-center gap-1.5">
+                            <span id="hud-student-class" class="text-[11px] text-gray-400">8А анги</span>
+                            <span id="hud-student-rank" class="text-[10px] bg-[#3f6120] text-[#a3ff75] px-1.5 rounded font-bold">Шинэ аялагч</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="h-6 w-[2px] bg-gray-600 hidden sm:block"></div>
+                <div class="flex items-center gap-3">
+                    <div class="flex items-center gap-1" title="Цуглуулсан Алмаз (Нийт оноо)">
+                        <span class="text-lg">💎</span>
+                        <span id="hud-diamonds" class="font-black text-[#4aedd9] text-sm">0</span>
+                    </div>
+                    <div class="flex items-center gap-1" title="Давсан үе">
+                        <span class="text-lg">🏆</span>
+                        <span id="hud-levels" class="font-black text-[#17dd62] text-sm">0/5</span>
+                    </div>
+                </div>
+                <button onclick="logoutRole()" class="mc-btn mc-btn-red px-2.5 py-1 text-xs">Гарах</button>
+            </div>
+
+            <!-- Mode Switcher Buttons (Shown on Home / Guest) -->
+            <div id="guest-nav" class="flex items-center gap-2">
+                <button onclick="showSection('home-view')" class="mc-btn px-3 py-1.5 text-xs sm:text-sm">🏠 Эхлэл</button>
+                <button onclick="openTeacherModal()" class="mc-btn mc-btn-gold px-3 py-1.5 text-xs sm:text-sm flex items-center gap-1">
+                    <span>👑</span> Багшийн цонх
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content Container -->
+    <main class="flex-grow max-w-7xl w-full mx-auto px-4 py-6 relative z-10">
+
+        <!-- ========================================================= -->
+        <!-- 1. LANDING / ROLE SELECTION VIEW                          -->
+        <!-- ========================================================= -->
+        <section id="home-view" class="space-y-8">
+            <!-- Hero Banner -->
+            <div class="mc-panel p-6 sm:p-8 text-center relative overflow-hidden">
+                <div class="inline-block bg-[#3f6120] text-white text-xs font-bold px-3 py-1 border-2 border-black mb-3 shadow">
+                    ⚔️ ЕРӨНХИЙ БОЛОВСРОЛЫН 8-Р АНГИЙН СУРАХ БИЧИГ (БШУЯ)
+                </div>
+                <h2 class="text-2xl sm:text-4xl font-black text-gray-900 mb-3 tracking-tight drop-shadow-[2px_2px_0_#fff]">
+                    НИЙГЭМ СУДЛАЛЫН <span class="text-[#236b28] underline decoration-4">MINECRAFT</span> АЯЛАЛ
+                </h2>
+                <p class="text-gray-800 max-w-2xl mx-auto text-sm sm:text-base mb-6 font-medium">
+                    Өөрийн баатраа сонгож 5 бүлэг сэдвийн ертөнцөөр аялан, сорил давааг давж <b>Алмаз 💎</b> цуглуулан <b>"Нийгмийн Их Барилгачин"</b> цол хүртээрэй!
+                </p>
+
+                <!-- Two Main Portal Cards -->
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6 max-w-4xl mx-auto mt-4">
+                    <!-- Student Portal Card -->
+                    <div class="mc-panel-dark p-6 flex flex-col justify-between text-left border-4 border-black hover:border-[#4aedd9] transition">
+                        <div>
+                            <div class="flex items-center justify-between mb-3">
+                                <span class="bg-[#4b8b3b] text-white text-xs font-bold px-3 py-1 border-2 border-black">СУРАГЧИЙН ЦОНХ</span>
+                                <span class="text-4xl float-block">⛏️</span>
+                            </div>
+                            <h3 class="text-xl font-black text-[#4aedd9] mb-2">Адал явдалт аялал эхлүүлэх</h3>
+                            <div class="space-y-3 mb-5">
+                                <div>
+                                    <label class="block text-xs text-gray-300 mb-1.5 font-bold">1. Дүрээ (Avatar) сонгоно уу:</label>
+                                    <div class="grid grid-cols-4 gap-2" id="avatar-selector">
+                                        <div onclick="selectAvatar('🧑', this)" class="avatar-card selected p-2 text-center">
+                                            <div class="text-2xl">🧑</div>
+                                            <div class="text-[10px] text-gray-300 mt-1 font-bold">Steve</div>
+                                        </div>
+                                        <div onclick="selectAvatar('👧', this)" class="avatar-card p-2 text-center">
+                                            <div class="text-2xl">👧</div>
+                                            <div class="text-[10px] text-gray-300 mt-1 font-bold">Alex</div>
+                                        </div>
+                                        <div onclick="selectAvatar('🛡️', this)" class="avatar-card p-2 text-center">
+                                            <div class="text-2xl">🛡️</div>
+                                            <div class="text-[10px] text-gray-300 mt-1 font-bold">Баатар</div>
+                                        </div>
+                                        <div onclick="selectAvatar('🧙', this)" class="avatar-card p-2 text-center">
+                                            <div class="text-2xl">🧙</div>
+                                            <div class="text-[10px] text-gray-300 mt-1 font-bold">Шидтэн</div>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div>
+                                    <label class="block text-xs text-gray-300 mb-1 font-bold">2. Сурагчийн овог, нэр:</label>
+                                    <input type="text" id="student-name-input" placeholder="Жишээ: Бат-Эрдэнэ Болд" class="mc-input w-full px-3 py-2 text-sm">
+                                </div>
+                                <div>
+                                    <label class="block text-xs text-gray-300 mb-1 font-bold">3. Анги, бүлэг:</label>
+                                    <select id="student-class-input" class="mc-input w-full px-3 py-2 text-sm">
+                                        <option value="8А анги">8А анги</option>
+                                        <option value="8Б анги">8Б анги</option>
+                                        <option value="8В анги">8В анги</option>
+                                        <option value="8Г анги">8Г анги</option>
+                                        <option value="8Д анги">8Д анги</option>
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+                        <button onclick="startStudentSession()" class="mc-btn mc-btn-green w-full py-3 text-base flex items-center justify-center gap-2">
+                            <span>▶</span> ЕРТӨНЦ РҮҮ ОРОХ
+                        </button>
+                    </div>
+
+                    <!-- Teacher Portal Card -->
+                    <div class="mc-panel-dark p-6 flex flex-col justify-between text-left border-4 border-black hover:border-[#fcee4b] transition">
+                        <div>
+                            <div class="flex items-center justify-between mb-4">
+                                <span class="bg-[#d9a726] text-black text-xs font-bold px-3 py-1 border-2 border-black">БАГШИЙН ЦОНХ</span>
+                                <span class="text-4xl float-block">👑</span>
+                            </div>
+                            <h3 class="text-xl font-black text-[#fcee4b] mb-2">Багшийн хяналт ба үнэлгээ</h3>
+                            <p class="text-gray-300 text-sm mb-4">
+                                Хичээлийн цаг дээр сурагчдын аль бүлэг дээр явж байгааг, хэдэн оноо (алмаз) цуглуулсныг шууд хянаж, дүнгийн тайлан гаргана.
+                            </p>
+                            <div class="bg-[#1a1a1a] p-4 border-2 border-[#444] text-xs text-gray-300 space-y-2 mb-5">
+                                <div class="flex items-center gap-2"><span class="text-[#17dd62]">✔</span> Бүлэг тус бүрийн гүйцэтгэлийн хувь</div>
+                                <div class="flex items-center gap-2"><span class="text-[#17dd62]">✔</span> Сурагч бүрийн авсан оноо, үнэлгээ</div>
+                                <div class="flex items-center gap-2"><span class="text-[#17dd62]">✔</span> Ангийн дундаж ахиц ба тэргүүлэгчид</div>
+                                <div class="flex items-center gap-2"><span class="text-[#fcee4b]">🔑</span> Нэвтрэх тусгай кодоор хамгаалагдсан</div>
+                            </div>
+                        </div>
+                        <button onclick="openTeacherModal()" class="mc-btn mc-btn-gold w-full py-3 text-base flex items-center justify-center gap-2">
+                            <span>🔒</span> БАГШААР НЭВТРЭХ
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Curriculum Overview Preview -->
+            <div class="mc-panel p-5">
+                <h3 class="font-black text-lg mb-3 flex items-center gap-2">
+                    <span>🗺️</span> СУРАХ БИЧГИЙН 5 ЕРТӨНЦ (БҮЛГҮҮД)
+                </h3>
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+                    <div class="mc-panel-dark p-3 text-center hover:border-[#17dd62] transition">
+                        <div class="text-3xl mb-1 float-block">🏘️</div>
+                        <div class="text-xs text-[#17dd62] font-bold">I БҮЛЭГ</div>
+                        <div class="font-bold text-sm">Хувь хүн ба нийгэм</div>
+                    </div>
+                    <div class="mc-panel-dark p-3 text-center hover:border-[#fcee4b] transition">
+                        <div class="text-3xl mb-1 float-block">🏛️</div>
+                        <div class="text-xs text-[#fcee4b] font-bold">II БҮЛЭГ</div>
+                        <div class="font-bold text-sm">Хувь хүн ба соёл</div>
+                    </div>
+                    <div class="mc-panel-dark p-3 text-center hover:border-[#4aedd9] transition">
+                        <div class="text-3xl mb-1 float-block">💰</div>
+                        <div class="text-xs text-[#4aedd9] font-bold">III БҮЛЭГ</div>
+                        <div class="font-bold text-sm">Хувь хүн ба эдийн засаг</div>
+                    </div>
+                    <div class="mc-panel-dark p-3 text-center hover:border-[#ff6b6b] transition">
+                        <div class="text-3xl mb-1 float-block">⚖️</div>
+                        <div class="text-xs text-[#ff6b6b] font-bold">IV БҮЛЭГ</div>
+                        <div class="font-bold text-sm">Хүний эрх ба хууль</div>
+                    </div>
+                    <div class="mc-panel-dark p-3 text-center hover:border-[#c084fc] transition">
+                        <div class="text-3xl mb-1 float-block">🏰</div>
+                        <div class="text-xs text-[#c084fc] font-bold">V БҮЛЭГ</div>
+                        <div class="font-bold text-sm">Орон нутгийн удирдлага</div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- 2. STUDENT WORLD MAP (5 CHAPTERS / BIOMES)                -->
+        <!-- ========================================================= -->
+        <section id="student-map-view" class="hidden space-y-6">
+            <!-- Progress Overview Banner + Inventory Achievements -->
+            <div class="mc-panel p-5">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-3">
+                    <div>
+                        <h2 class="text-xl sm:text-2xl font-black text-gray-900">🗺️ НИЙГМИЙН УХААНЫ АЯЛЛЫН ГАЗРЫН ЗУРАГ</h2>
+                        <p class="text-xs sm:text-sm text-gray-700">Бүлэг тус бүрийн "Сурах бичиг унших" хэсэгтэй танилцаад "Үе давах даалгавар"-ыг гүйцэтгэнэ үү.</p>
+                    </div>
+                    <div class="bg-[#262626] text-white px-4 py-2 border-2 border-black text-right shrink-0">
+                        <div class="text-xs text-gray-400">Нийт явц</div>
+                        <div id="map-progress-text" class="font-black text-[#17dd62] text-lg">0% (0 / 500 оноо)</div>
+                    </div>
+                </div>
+                <!-- Minecraft XP Bar -->
+                <div class="mc-xp-bar-bg w-full mb-4">
+                    <div id="map-xp-fill" class="mc-xp-bar-fill" style="width: 0%;"></div>
+                </div>
+                <!-- Minecraft Hotbar / Achievements Inventory -->
+                <div class="bg-[#3b3b3b] p-3 border-2 border-black flex flex-wrap items-center justify-between gap-3">
+                    <span class="text-xs font-black text-[#fcee4b] uppercase">🎒 Цуглуулсан эрдэнэс (Inventory):</span>
+                    <div id="inventory-hotbar" class="flex flex-wrap gap-2">
+                        <!-- Dynamically populated -->
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- 2. STUDENT WORLD MAP (5 CHAPTERS / BIOMES)                -->
+        <!-- ========================================================= -->
+        <section id="student-map-view" class="hidden space-y-6">
+            <!-- Progress Overview Banner -->
+            <div class="mc-panel p-5">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-3">
+                    <div>
+                        <h2 class="text-xl sm:text-2xl font-black text-gray-900">🗺️ НИЙГМИЙН УХААНЫ АЯЛЛЫН ГАЗРЫН ЗУРАГ</h2>
+                        <p class="text-xs sm:text-sm text-gray-700">Бүлэг тус бүрийн "Сурах бичиг унших" хэсэгтэй танилцаад "Үе давах даалгавар"-ыг гүйцэтгэнэ үү.</p>
+                    </div>
+                    <div class="bg-[#262626] text-white px-4 py-2 border-2 border-black text-right shrink-0">
+                        <div class="text-xs text-gray-400">Нийт явц</div>
+                        <div id="map-progress-text" class="font-black text-[#17dd62] text-lg">0% (0 / 500 оноо)</div>
+                    </div>
+                </div>
+                <!-- Minecraft XP Bar -->
+                <div class="mc-xp-bar-bg w-full">
+                    <div id="map-xp-fill" class="mc-xp-bar-fill" style="width: 0%;"></div>
+                </div>
+            </div>
+
+            <!-- 5 Biome / Chapter Cards -->
+            <div id="chapters-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                <!-- Dynamically rendered by JS -->
+            </div>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- 3. CHAPTER STUDY & QUEST ARENA                            -->
+        <!-- ========================================================= -->
+        <section id="chapter-arena-view" class="hidden space-y-5">
+            <!-- Top Navigation inside Chapter -->
+            <div class="flex flex-wrap items-center justify-between gap-3">
+                <button onclick="backToMap()" class="mc-btn px-4 py-2 text-sm flex items-center gap-2">
+                    <span>⬅</span> Газрын зураг руу буцах
+                </button>
+                <div class="flex gap-2">
+                    <button id="tab-read-btn" onclick="switchArenaTab('read')" class="mc-btn mc-btn-gold px-4 py-2 text-sm">
+                        📖 1. Сурах бичиг унших
+                    </button>
+                    <button id="tab-play-btn" onclick="switchArenaTab('play')" class="mc-btn mc-btn-green px-4 py-2 text-sm">
+                        ⚔️ 2. Даалгавар ажиллах (Үе давах)
+                    </button>
+                </div>
+            </div>
+
+            <!-- Chapter Header -->
+            <div id="arena-header" class="mc-panel p-5">
+                <!-- Injected dynamically -->
+            </div>
+
+            <!-- TAB A: TEXTBOOK READER (Enchanted Book Style) -->
+            <div id="arena-read-panel" class="mc-panel-book mc-enchanted p-5 sm:p-8 space-y-6">
+                <div id="book-content" class="space-y-6">
+                    <!-- Rich textbook content injected here -->
+                </div>
+                <div class="pt-4 border-t-2 border-[#cbb88a] flex flex-col sm:flex-row items-center justify-between gap-4">
+                    <p class="text-sm font-bold text-[#5c3d1e]">💡 Агуулгыг бүрэн уншиж танилцсан бол дараагийн алхам руу орж үеэ даваарай!</p>
+                    <button onclick="switchArenaTab('play')" class="mc-btn mc-btn-green px-6 py-3 text-base shrink-0">
+                        ⚔️ ДААЛГАВАР ЭХЛҮҮЛЭХ ➔
+                    </button>
+                </div>
+            </div>
+
+            <!-- TAB B: INTERACTIVE GAME QUESTS -->
+            <div id="arena-play-panel" class="hidden mc-panel p-5 sm:p-8">
+                <div id="quest-container">
+                    <!-- Interactive game tasks injected here -->
+                </div>
+            </div>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- 4. TEACHER DASHBOARD (PROTECTED BY CODE: Niigem2026)      -->
+        <!-- ========================================================= -->
+        <section id="teacher-dashboard-view" class="hidden space-y-6">
+            <div class="mc-panel p-6">
+                <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b-4 border-gray-400 pb-4 mb-6">
+                    <div>
+                        <div class="inline-block bg-[#d9a726] text-black text-xs font-black px-2 py-0.5 border border-black mb-1">БАГШИЙН ХЯНАЛТЫН САМБАР</div>
+                        <h2 class="text-2xl font-black text-gray-900">👑 СУРАГЧДЫН ЯВЦ, АХИЦЫН ҮНЭЛГЭЭ</h2>
+                        <p class="text-xs sm:text-sm text-gray-700">Хичээлийн явцад сурагчдын гүйцэтгэлийг хянах, үнэлэх самбар</p>
+                    </div>
+                    <div class="flex flex-wrap gap-2">
+                        <button onclick="addDemoStudents()" class="mc-btn mc-btn-diamond px-3 py-2 text-xs">
+                            ➕ Жишээ сурагчид нэмэх
+                        </button>
+                        <button onclick="exportGradesCSV()" class="mc-btn mc-btn-green px-3 py-2 text-xs">
+                            📥 Дүн татах (CSV)
+                        </button>
+                        <button onclick="logoutRole()" class="mc-btn mc-btn-red px-3 py-2 text-xs">
+                            Гарах
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Summary Stats -->
+                <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+                    <div class="mc-panel-dark p-4">
+                        <div class="text-xs text-gray-400">Нийт сурагчид</div>
+                        <div id="stat-total-students" class="text-2xl font-black text-white mt-1">0</div>
+                    </div>
+                    <div class="mc-panel-dark p-4">
+                        <div class="text-xs text-gray-400">Дундаж оноо (500-аас)</div>
+                        <div id="stat-avg-score" class="text-2xl font-black text-[#4aedd9] mt-1">0</div>
+                    </div>
+                    <div class="mc-panel-dark p-4">
+                        <div class="text-xs text-gray-400">Бүх үеийг давсан</div>
+                        <div id="stat-completed-all" class="text-2xl font-black text-[#17dd62] mt-1">0</div>
+                    </div>
+                    <div class="mc-panel-dark p-4">
+                        <div class="text-xs text-gray-400">Дундаж гүйцэтгэл</div>
+                        <div id="stat-avg-percent" class="text-2xl font-black text-[#fcee4b] mt-1">0%</div>
+                    </div>
+                </div>
+
+                <!-- Filter by Class -->
+                <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+                    <div class="flex items-center gap-2">
+                        <span class="text-sm font-bold">Ангиар шүүх:</span>
+                        <select id="teacher-class-filter" onchange="renderTeacherTable()" class="mc-input px-3 py-1.5 text-sm">
+                            <option value="ALL">Бүх анги</option>
+                            <option value="8А анги">8А анги</option>
+                            <option value="8Б анги">8Б анги</option>
+                            <option value="8В анги">8В анги</option>
+                            <option value="8Г анги">8Г анги</option>
+                            <option value="8Д анги">8Д анги</option>
+                        </select>
+                    </div>
+                    <button onclick="confirmClearAllData()" class="text-xs text-red-700 font-bold underline hover:text-red-900">
+                        Бүх бүртгэлийг цэвэрлэх
+                    </button>
+                </div>
+
+                <!-- Students Progress Table -->
+                <div class="overflow-x-auto border-4 border-black bg-white">
+                    <table class="w-full text-left border-collapse text-sm">
+                        <thead>
+                            <tr class="bg-[#2b2b2b] text-white border-b-4 border-black">
+                                <th class="p-3">№</th>
+                                <th class="p-3">Сурагчийн нэр</th>
+                                <th class="p-3">Анги</th>
+                                <th class="p-3 text-center">I Бүлэг<br><span class="text-[10px] text-gray-400">Нийгэм</span></th>
+                                <th class="p-3 text-center">II Бүлэг<br><span class="text-[10px] text-gray-400">Соёл</span></th>
+                                <th class="p-3 text-center">III Бүлэг<br><span class="text-[10px] text-gray-400">Э.Засаг</span></th>
+                                <th class="p-3 text-center">IV Бүлэг<br><span class="text-[10px] text-gray-400">Хүний эрх</span></th>
+                                <th class="p-3 text-center">V Бүлэг<br><span class="text-[10px] text-gray-400">Удирдлага</span></th>
+                                <th class="p-3 text-center">Нийт Алмаз 💎</th>
+                                <th class="p-3 text-center">Үнэлгээ</th>
+                                <th class="p-3 text-center">Багшийн тэмдэглэл</th>
+                            </tr>
+                        </thead>
+                        <tbody id="teacher-students-tbody" class="divide-y-2 divide-gray-300">
+                            <!-- Rows injected by JS -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-[#1e1e1e] text-gray-400 text-xs py-4 px-4 border-t-4 border-black mt-8">
+        <div class="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2">
+            <div>📘 Эх сурвалж: БШУЯ "Нийгэм судлал VIII" сурах бичиг (Ч.Алтангэрэл ба бус, 2023)</div>
+            <div>⛏️ Minecraft боловсролын интерактив загвар • 2026</div>
+        </div>
+    </footer>
+
+    <!-- ========================================================= -->
+    <!-- MODALS (NO BROWSER ALERT/CONFIRM USED)                    -->
+    <!-- ========================================================= -->
+
+    <!-- Teacher Login Modal -->
+    <div id="teacher-login-modal" class="hidden fixed inset-0 bg-black/75 z-50 flex items-center justify-center p-4">
+        <div class="mc-panel max-w-md w-full p-6 space-y-4">
+            <div class="flex items-center justify-between border-b-2 border-gray-400 pb-2">
+                <h3 class="font-black text-lg flex items-center gap-2"><span>👑</span> БАГШИЙН НЭВТРЭХ ХЭСЭГ</h3>
+                <button onclick="closeTeacherModal()" class="mc-btn mc-btn-red px-2 py-0.5 text-xs">✕</button>
+            </div>
+            <p class="text-sm text-gray-700">Сурагчдын явц, үнэлгээг хянахын тулд багшийн тусгай нэвтрэх кодыг оруулна уу.</p>
+            <div>
+                <label class="block text-xs font-bold mb-1">Нэвтрэх код:</label>
+                <input type="password" id="teacher-code-input" placeholder="Кодоо бичнэ үү..." class="mc-input w-full px-3 py-2 text-base" onkeydown="if(event.key==='Enter') verifyTeacherCode()">
+                <p id="teacher-login-error" class="hidden text-xs text-red-600 font-bold mt-1">❌ Нууц код буруу байна! Дахин оролдоно уу.</p>
+            </div>
+            <div class="flex justify-end gap-2 pt-2">
+                <button onclick="closeTeacherModal()" class="mc-btn px-4 py-2 text-sm">Болих</button>
+                <button onclick="verifyTeacherCode()" class="mc-btn mc-btn-gold px-5 py-2 text-sm">Нэвтрэх</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Custom Message / Notification Modal -->
+    <div id="custom-msg-modal" class="hidden fixed inset-0 bg-black/75 z-50 flex items-center justify-center p-4">
+        <div class="mc-panel max-w-md w-full p-6 text-center space-y-4">
+            <div id="msg-modal-icon" class="text-5xl">💎</div>
+            <h3 id="msg-modal-title" class="font-black text-xl text-gray-900">Мэдэгдэл</h3>
+            <p id="msg-modal-body" class="text-sm text-gray-700"></p>
+            <div id="msg-modal-actions" class="pt-2 flex justify-center gap-3">
+                <button onclick="closeMsgModal()" class="mc-btn mc-btn-green px-6 py-2 text-sm">Ойлголоо</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- JAVASCRIPT: TEXTBOOK DATA, GAME ENGINE & TEACHER ANALYTICS-->
+    <!-- ========================================================= -->
+    <script>
+        // ==========================================
+        // 1. SOUND EFFECTS ENGINE (Tone.js)
+        // ==========================================
+        function playSound(type) {
+            try {
+                if (typeof Tone === 'undefined') return;
+                if (Tone.context.state !== 'running') {
+                    Tone.start();
+                }
+                const synth = new Tone.Synth({
+                    oscillator: { type: 'square' },
+                    envelope: { attack: 0.01, decay: 0.1, sustain: 0.05, release: 0.1 }
+                }).toDestination();
+                synth.volume.value = -12;
+
+                if (type === 'click') {
+                    synth.triggerAttackRelease('C5', '32n');
+                } else if (type === 'correct') {
+                    synth.triggerAttackRelease('E5', '16n');
+                    setTimeout(() => synth.triggerAttackRelease('G5', '16n'), 80);
+                    setTimeout(() => synth.triggerAttackRelease('C6', '8n'), 160);
+                } else if (type === 'wrong') {
+                    synth.triggerAttackRelease('A2', '8n');
+                } else if (type === 'levelup') {
+                    const notes = ['C5', 'E5', 'G5', 'B5', 'C6'];
+                    notes.forEach((n, i) => {
+                        setTimeout(() => synth.triggerAttackRelease(n, '16n'), i * 90);
+                    });
+                }
+            } catch (e) {
+                // Ignore audio errors if blocked by browser policy
+            }
+        }
+
+        // ==========================================
+        // 2. COMPLETE TEXTBOOK CONTENT & GAME QUESTS
+        // ==========================================
+        const CHAPTERS_DATA = [
+            {
+                id: 1,
+                biome: "Тосгон ба Орон нутгийн Ертөнц",
+                icon: "🏘️",
+                color: "#5b8731",
+                title: "I БҮЛЭГ: ХУВЬ ХҮН БА НИЙГЭМ",
+                subtitle: "Орон нутгийн орчин, зөрчилдөөн ба сайн дурын оролцоо",
+                summary: "Хүмүүсийн ажиллаж, сурч, амьдарч буй аймаг, хот, сум, дүүрэг, баг, хорооны харилцааг орон нутгийн орчин гэнэ.",
+                lessons: [
+                    {
+                        heading: "1.1. Орон нутгийн орчин ба Хувь хүний хэрэгцээ",
+                        body: `
+                            <p class="mb-2"><strong>Орон нутгийн орчин:</strong> Хүмүүсийн ажиллаж, сурч, амьдарч буй аймаг, хот, сум, дүүрэг, баг, хорооны хүмүүс хоорондын харилцаа, нийгмийн бүлэг, байгууллагуудын хүрээ юм. Жишээ нь: <em>Хөвсгөлийн Цагааннуур сумын цаатан иргэд</em> тайгад цаа буга маллан урцанд амьдардаг өвөрмөц орчинтой бол хот сууринд орц, хорооллын харилцаа зонхилно.</p>
+                            <p class="mb-2"><strong>Э.Дюркгеймийн эв нэгдлийн онол:</strong></p>
+                            <ul class="list-disc pl-5 mb-2 space-y-1">
+                                <li><strong>Механик эв нэгдэл:</strong> Хүмүүс адил төстэй ажил хөдөлмөр, сэтгэл санаагаар ижилсэн хоршин амьдрах (жишээ нь: уламжлалт хот айл).</li>
+                                <li><strong>Органик эв нэгдэл:</strong> Хөдөлмөрийн хуваарь нарийсаж, хүмүүс өөрт байхгүй зүйлээ бусдаас солилцоо, арилжаагаар авч харилцан хамааралтай амьдрах орчин үеийн нийгэм.</li>
+                            </ul>
+                            <p><strong>А.Маслоугийн хэрэгцээний 5 шатлал (доороос дээш):</strong> 1) Бие физиологийн (хоол, орон байр) ➔ 2) Аюулгүй байдлын (хууль журам, хамгаалалт) ➔ 3) Нийгмийн (гэр бүл, найз нөхөд) ➔ 4) Хүндлэл хүлээх (амжилт, шагнал) ➔ 5) Өөрийгөө илэрхийлэх хэрэгцээ.</p>
+                        `
+                    },
+                    {
+                        heading: "1.2. Орон нутгийн асуудал ба Зөрчилдөөнийг шийдвэрлэх",
+                        body: `
+                            <p class="mb-2"><strong>Баримт, Санаа бодол, Таамаглал:</strong> <em>Баримт</em> нь нягтлан шалгаж болохуйц бодит мэдээлэл (Жишээ: Дундаж наслалт 67 байна). <em>Санаа бодол</em> нь хувь хүний итгэл үнэмшил. <em>Таамаглал</em> нь мэдлэг туршлагад тулгуурлан дэвшүүлсэн учир шалтгааны тайлбар юм.</p>
+                            <p class="mb-2"><strong>Зөрчилдөөн:</strong> Талуудын сонирхол, эрх ашгийг хөндсөн санал зөрөлдөөн. Хүчирхийлэл бол зөрчилдөөн биш, харин түүний сөрөг үр дагавар юм.</p>
+                            <p><strong>Томас-Киллманы зөрчил шийдвэрлэх 5 хандлага:</strong> Зайлсхийх (төвийг сахих), Сөргөлдөх (өөрийнхийг зүтгүүлэх), Буулт хийх (найр тавих), Харилцан буулт хийх (тохиролцох), <strong>Хамтран ажиллах</strong> (хоёр талд ашигтай шийдэл олох - хамгийн үр дүнтэй).</p>
+                        `
+                    },
+                    {
+                        heading: "1.3. Хүүхдүүдийн хувь нэмэр ба Сайн дурын үйл ажиллагаа",
+                        body: `
+                            <p class="mb-2">Сьерра Леоны хүү <strong>Келвин До</strong> 11 настайгаасаа хаягдал металл ашиглан тосгондоо цахилгаан үүсгүүр, радио станц бүтээж Харвардын их сургуульд уригдаж байв. Монголд 117-р сургуулийн сурагч <strong>"Эко жаал" З.Буянхишиг</strong> Сэлбэ голын дагуу тоглоомын талбай байгуулсан.</p>
+                            <p><strong>Сайн дурын үйл ажиллагаа:</strong> Өөрийн хүсэл эрмэлзлээр, <em>үнэ хөлсгүйгээр</em> орон нутаг, нийгмийнхээ төлөө хийж буй ажил юм.</p>
+                        `
+                    }
+                ],
+                quests: [
+                    {
+                        type: "quiz",
+                        points: 25,
+                        question: "1-р даваа: Нэрт социологич Э.Дюркгеймийн тодорхойлсноор хүмүүс өөрт байхгүй зүйлээ бусдаас солилцоо хийж, хөдөлмөрийн хуваариар харилцан хамаарч амьдрахыг юу гэж нэрлэдэг вэ?",
+                        options: [
+                            "Механик эв нэгдэл",
+                            "Органик эв нэгдэл",
+                            "Анхдагч бүлгийн холбоо",
+                            "Уламжлалт хот айл"
+                        ],
+                        correct: 1,
+                        explanation: "Зөв! Хөдөлмөрийн хуваарь нарийсаж, хүмүүс бие биенээсээ харилцан хамаарч солилцоо хийхийг 'Органик эв нэгдэл' гэнэ."
+                    },
+                    {
+                        type: "classify",
+                        points: 25,
+                        instruction: "2-р даваа (Блок ангилах): Дараах ойлголтуудыг А.Маслоугийн хэрэгцээний шатлал болон мэдээллийн төрөлд зөв харгалзуулна уу.",
+                        categories: ["Бие физиологийн хэрэгцээ", "Аюулгүй байдлын хэрэгцээ", "Баримт мэдээлэл"],
+                        items: [
+                            { text: "Унтаж амрах, хооллож ундлах", cat: 0 },
+                            { text: "Хууль журам, хамгаалалт", cat: 1 },
+                            { text: "Монгол Улсын дундаж наслалт 67 байна", cat: 2 }
+                        ]
+                    },
+                    {
+                        type: "scenario",
+                        points: 25,
+                        title: "3-р даваа (Зөрчил шийдвэрлэх): Сумын хөгжлийн сангийн маргаан",
+                        scenario: "Сумын иргэдийн хурал дээр Засаг дарга 'Сумын ойн баяр'-т мөнгө зарцуулах, малчид 'Худаг гаргах', эцэг эхчүүд 'Сургуулийн дотуур байр засах' санал гаргаж маргалдав. Томас-Киллманы загвараар хамгийн оновчтой шийдэл аль нь вэ?",
+                        options: [
+                            "Сөргөлдөх: Олонхын хүчээр түрж зөвхөн баяр тэмдэглэх",
+                            "Зайлсхийх: Хурлыг хаяж яваад хөрөнгийг царцаах",
+                            "Хамтран ажиллах: Нэн тэргүүний хэрэгцээг (худаг, дотуур байр) эрэмбэлж төсвийг хуваарилан зөвшилцөх"
+                        ],
+                        correct: 2,
+                        explanation: "Гайхалтай! Аль аль талын эрх ашгийг хүндэтгэн, бодит хэрэгцээнд тулгуурлан хамтран шийдэх нь хамгийн зөв алхам юм."
+                    },
+                    {
+                        type: "quiz",
+                        points: 25,
+                        question: "4-р даваа: Аль нь 'Сайн дурын үйл ажиллагаа'-ны гол шинж вэ?",
+                        options: [
+                            "Өндөр цалин хөлс авч хийх ажил",
+                            "Өөрийн хүсэл эрмэлзлээр, үнэ хөлсгүйгээр нийгэмд тустай ажил хийх",
+                            "Зөвхөн насанд хүрэгчдийн хийх албан үүрэг",
+                            "Сургуулиас заавал оноо авах гэж хийх шийтгэл"
+                        ],
+                        correct: 1,
+                        explanation: "Яг зөв! Сайн дурын ажил бол чин сэтгэлээсээ, үнэ хөлсгүйгээр бусдад болон байгаль орчинд туслах үйлс юм."
+                    }
+                ]
+            },
+            {
+                id: 2,
+                biome: "Өв Соёлын Сүм ба Дурсгалт Газар",
+                icon: "🏛️",
+                color: "#d9a726",
+                title: "II БҮЛЭГ: ХУВЬ ХҮН БА СОЁЛ",
+                subtitle: "Өв соёл, хэм хэмжээ ба соёлын хожимдол",
+                summary: "Соёл бол тухайн нийгмийн бүтээсэн үнэт зүйлс болон хүмүүсийн харилцааг зохицуулах хэм хэмжээний цогц юм.",
+                lessons: [
+                    {
+                        heading: "2.1. Биет (Материаллаг) ба Биет бус (Оюуны) соёл",
+                        body: `
+                            <p class="mb-2"><strong>Материаллаг соёл:</strong> Байшин барилга, хөшөө дурсгал, археологийн олдвор, машин техник зэрэг биетээр орших зүйлс.</p>
+                            <p class="mb-2"><strong>Оюуны соёл:</strong> Эх хэл, домог үлгэр, зан заншил, баяр наадам, уртын дуу, бий биелгээ, шинжлэх ухаан зэрэг оюун санаагаар дамжин өвлөгддөг үнэт зүйлс.</p>
+                            <p><strong>ЮНЕСКО-гийн Дэлхийн өвд бүртгэгдсэн Монголын өвүүд:</strong> Увс нуурын ай сав газар (байгалийн өв), Орхоны хөндийн соёлын дурсгалт газар, Монгол Алтайн хадны сүг зургийн цогцолбор.</p>
+                        `
+                    },
+                    {
+                        heading: "2.2. Соёл бол хэм хэмжээ мөн",
+                        body: `
+                            <p class="mb-2"><strong>Хэм хэмжээ:</strong> Хүмүүсийн харилцаа, нийгмийн дэг журмыг зохицуулдаг дүрэм, шаардлагууд. Хоёр төрөлтэй:</p>
+                            <ul class="list-disc pl-5 space-y-1">
+                                <li><strong>Албан бус хэм хэмжээ:</strong> <em>Зан заншил</em> (амар мэнд эрэх, зочлох ёс) болон <em>Ёс суртахуун</em> (үнэнч байх, хулгай хийхгүй байх - олон түмний сайшаал, зэмлэлээр зохицуулагдана).</li>
+                                <li><strong>Албан хэм хэмжээ:</strong> <em>Хууль, дүрэм</em> (Үндсэн хууль, замын хөдөлгөөний дүрэм - зөрчвөл төрөөс хуулийн хариуцлага хүлээлгэнэ).</li>
+                            </ul>
+                        `
+                    },
+                    {
+                        heading: "2.3. Соёлын өөрчлөлт ба Соёлын хожимдол",
+                        body: `
+                            <p class="mb-2"><strong>Соёлын өөрчлөлтөд нөлөөлөгч хүчин зүйлс:</strong> 1) Шинэ бүтээл, ололт амжилт (телефон, компьютер), 2) Соёлуудын харилцан нөлөөлөл, нэвчилт, 3) Байгаль орчны нөлөөлөл.</p>
+                            <p><strong>Соёлын хожимдол:</strong> Материаллаг хэрэглээ, эд зүйлсэд хэт их шунаж, мэдлэг, ёс суртахуун, шударга үнэн, байгаль орчноо хайрлах сэтгэл орхигдох үзэгдэл (Жишээ: Сүүлийн үеийн үнэтэй гар утас барьсан ч гудамжинд хог хаях, цахим орчинд бүдүүлэг үг хэрэглэх).</p>
+                        `
+                    }
+                ],
+                quests: [
+                    {
+                        type: "classify",
+                        points: 25,
+                        instruction: "1-р даваа (Соёлын өв ангилах): Өгөгдсөн соёлын үнэт зүйлсийг Материаллаг болон Оюуны соёлд ялгаж ангилна уу.",
+                        categories: ["Материаллаг соёл (Биет)", "Оюуны соёл (Биет бус)"],
+                        items: [
+                            { text: "Сүхбаатарын хөшөө, Сүм хийдийн туурь", cat: 0 },
+                            { text: "Бий биелгээ, Уртын дуу, Зүйр цэцэн үг", cat: 1 },
+                            { text: "Музейд буй үлэг гүрвэлийн яс", cat: 0 },
+                            { text: "Шинжлэх ухааны мэдлэг, Зан заншил", cat: 1 }
+                        ]
+                    },
+                    {
+                        type: "quiz",
+                        points: 25,
+                        question: "2-р даваа: Аль нь АЛБАН хэм хэмжээний жишээ вэ?",
+                        options: [
+                            "Ахмад настанд суудал тавьж өгөх",
+                            "Үндсэн хууль болон татварын хуулийг дагаж мөрдөх",
+                            "Цагаан сараар золгож мэндлэх",
+                            "Найз нөхдөдөө туслах"
+                        ],
+                        correct: 1,
+                        explanation: "Зөв! Хууль дүрэм нь төрөөс баталсан, заавал биелүүлэх албан хэм хэмжээ юм."
+                    },
+                    {
+                        type: "quiz",
+                        points: 25,
+                        question: "3-р даваа: Хүмүүс материаллаг эд зүйлс, өндөр хэрэглээнд хэт ач холбогдол өгч, ёс суртахуун, хүнлэг сэтгэл хоцрогдох үзэгдлийг соёл судлалд юу гэдэг вэ?",
+                        options: [
+                            "Соёлын нэвчилт",
+                            "Соёлын хожимдол",
+                            "Соёлын дархлаа",
+                            "Оюуны соёл"
+                        ],
+                        correct: 1,
+                        explanation: "Яг зөв! Техник технологи хөгжсөн ч ёс суртахуун, харилцааны соёл хоцрохыг 'Соёлын хожимдол' гэнэ."
+                    },
+                    {
+                        type: "scenario",
+                        points: 25,
+                        title: "4-р даваа: Соёлын хожимдлыг засах нь",
+                        scenario: "Ангийн зарим хүүхдүүд ухаалаг утас, цахим сүлжээ ашиглан бусдыг дооглох, зүй бус үг хэллэг бичих болжээ. Энэ асуудлыг хэрхэн шийдвэрлэх нь соёлтой хүний үйлдэл вэ?",
+                        options: [
+                            "Хариуд нь тэднийг улам муухай үгээр доромжлох",
+                            "Цахим харилцааны ёс зүй, хэм хэмжээг мөрдөж, бусдыг хүндэтгэх уриалга гарган ярилцах",
+                            "Бүх хүний утсыг хурааж эвдэх"
+                        ],
+                        correct: 1,
+                        explanation: "Маш сайн! Цахим орчинд ч гэсэн ёс суртахууны хэм хэмжээг баримтлах нь соёлын хожимдлоос сэргийлнэ."
+                    }
+                ]
+            },
+            {
+                id: 3,
+                biome: "Худалдааны Төв ба Алтны Уурхай",
+                icon: "💰",
+                color: "#2cb5a4",
+                title: "III БҮЛЭГ: ХУВЬ ХҮН БА ЭДИЙН ЗАСАГ",
+                subtitle: "Үйлдвэрлэлийн нөөц, зах зээлийн тэнцвэр ба бизнес төсөл",
+                summary: "Хязгаарлагдмал нөөцөөр хүмүүсийн хэрэгцээг хангах баялаг бүтээх, зах зээлийн эрэлт нийлүүлэлтийг ойлгох бүлэг.",
+                lessons: [
+                    {
+                        heading: "3.1. Орон нутгийн эдийн засаг ба Үйлдвэрлэлийн нөөц",
+                        body: `
+                            <p class="mb-2"><strong>Байгууллагын 3 хэлбэр:</strong> 1) <em>Төрийн байгууллага</em> (сургууль, эмнэлэг - төсвөөс санхүүжнэ), 2) <em>Төрийн бус байгууллага</em> (сайн дурын, ашгийн бус), 3) <em>Аж ахуйн нэгж (ААН)</em> (ашиг олох зорилготой үйлдвэрлэл, худалдаа, үйлчилгээ).</p>
+                            <p class="mb-2"><strong>Үйлдвэрлэлийн 4 нөөц (Орц):</strong></p>
+                            <ul class="list-disc pl-5 space-y-1">
+                                <li><strong>Газар:</strong> Газрын дээрх болон хэвлий дэх байгалийн баялаг.</li>
+                                <li><strong>Хөдөлмөр:</strong> Хүний биеийн болон оюуны хүчний чадавх.</li>
+                                <li><strong>Капитал:</strong> Машин, тоног төхөөрөмж, барилга, түүхий эд, мөнгө.</li>
+                                <li><strong>Ур чадвар:</strong> Дээрх 3 нөөцийг нэгтгэн үр ашигтай удирдах чадвар.</li>
+                            </ul>
+                        `
+                    },
+                    {
+                        heading: "3.2. Зах зээл: Эрэлт, Нийлүүлэлт ба Тэнцвэрт үнэ",
+                        body: `
+                            <p class="mb-2"><strong>Эрэлт (D):</strong> Худалдан авагчийн хүсэл сонирхол болон <em>худалдан авах чадвар (мөнгө)</em> хосолсон барааны тоо хэмжээ.</p>
+                            <p class="mb-2"><strong>Нийлүүлэлт (S):</strong> Үйлдвэрлэгчдийн зах зээлд нийлүүлэх хүсэлтэй, үйлдвэрлэх боломжтой барааны тоо хэмжээ.</p>
+                            <p><strong>Зах зээлийн тэнцвэр (E):</strong> Эрэлт ба нийлүүлэлт тэнцэх цэг дээр тэнцвэрт үнэ тогтоно. Үнэ хэт өсвөл <em>илүүдэл</em>, хэт буурвал <em>хомсдол</em> үүснэ.</p>
+                        `
+                    },
+                    {
+                        heading: "3.3. Жижиг бизнесийн төсөл ба Ашгийн тооцоо",
+                        body: `
+                            <p class="mb-2"><strong>Ашиг олох томьёо:</strong> <code>Ашиг = Нийт орлого - Нийт зардал</code>.</p>
+                            <p>Сурах бичгийн жишээ: 8-р ангийн сурагч <strong>Мөнхөө</strong> хашаандаа органик төмс, байцай, сонгино, лууван тарьж 178,100₮-ийн орлого олж, 25,000₮-ийн зардал хасаад <strong>153,100₮-ийн ашиг</strong> олж өөрийн хадгаламжийн данс нээлгэжээ.</p>
+                        `
+                    }
+                ],
+                quests: [
+                    {
+                        type: "classify",
+                        points: 25,
+                        instruction: "1-р даваа (Үйлдвэрлэлийн нөөц): Талхны цехийн орцуудыг үйлдвэрлэлийн 4 нөөцөд зөв ангилна уу.",
+                        categories: ["Газар", "Хөдөлмөр", "Капитал", "Ур чадвар"],
+                        items: [
+                            { text: "Шарах зуух, гурил, тос", cat: 2 },
+                            { text: "Талхчин ба нарийн боовчны ажил", cat: 1 },
+                            { text: "Үйлдвэрийг ашигтай удирдах менежмент", cat: 3 },
+                            { text: "Цехийн байрлах газрын талбай, ус", cat: 0 }
+                        ]
+                    },
+                    {
+                        type: "quiz",
+                        points: 25,
+                        question: "2-р даваа: Зайрмагны үнэ 900₮ байхад эрэлт 30,000ш, нийлүүлэлт 30,000ш байв. Харин үнэ 1050₮ болж өсөхөд эрэлт 15,000ш, нийлүүлэлт 45,000ш болсон бол зах зээлд ямар үзэгдэл үүсэх вэ?",
+                        options: [
+                            "30,000 ширхэг зайрмагны хомсдол үүснэ",
+                            "30,000 ширхэг зайрмагны илүүдэл үүснэ",
+                            "Зах зээлийн тэнцвэр тогтоно",
+                            "Бүх зайрмаг зарагдаж дуусна"
+                        ],
+                        correct: 1,
+                        explanation: "Зөв! Нийлүүлэлт (45,000) нь эрэлтээс (15,000) их байгаа тул 30,000 ширхэг бүтээгдэхүүний ИЛҮҮДЭЛ үүснэ."
+                    },
+                    {
+                        type: "math",
+                        points: 25,
+                        title: "3-р даваа (Бизнес тооцоолол): Мөнхөөгийн ногооны талбай",
+                        prompt: "Сурагч Мөнхөө 300 кг төмсийг 1 кг бүрийг нь 450₮-өөр борлуулжээ. Төмснөөс олсон нийт орлого хэдэн төгрөг болох вэ? (Зөвхөн тоо бичнэ үү)",
+                        answer: 135000,
+                        unit: "төгрөг",
+                        hint: "300 кг × 450₮ = ?",
+                        explanation: "Яг зөв! 300 × 450 = 135,000 төгрөг. Иргэн баян бол улс баян!"
+                    },
+                    {
+                        type: "quiz",
+                        points: 25,
+                        question: "4-р даваа: Аж ахуйн нэгжүүдийн төлсөн татварын мөнгө хаана төвлөрч, юунд зарцуулагддаг вэ?",
+                        options: [
+                            "Орон нутгийн төсөвт төвлөрч сургууль, цэцэрлэг, зам, гэрэлтүүлэг барихад зарцуулагдана",
+                            "Зөвхөн гадаадын банк руу шилжинэ",
+                            "Хувь хүмүүсийн халаасанд орно",
+                            "Татвар төлөх шаардлагагүй"
+                        ],
+                        correct: 0,
+                        explanation: "Маш зөв! Татвар нь орон нутгийн төсвийг бүрдүүлж, иргэдийн сайн сайхны төлөөх бүтээн байгуулалтад зарцуулагддаг."
+                    }
+                ]
+            },
+            {
+                id: 4,
+                biome: "Шударга Ёсны Цайз ба Хуулийн Танхим",
+                icon: "⚖️",
+                color: "#b82c2c",
+                title: "IV БҮЛЭГ: ХҮНИЙ ЭРХ БА ХУУЛЬ",
+                subtitle: "Хүний эрхийн түүх, 8 зарчим, тэгш байдал ба төрийн үүрэг",
+                summary: "Хүн болж төрснийхөө хувьд заяагдмал эрх, эрх чөлөө, түүнийг хамгаалах хууль эрх зүйн зарчмууд.",
+                lessons: [
+                    {
+                        heading: "4.1. Хүний эрхийн түүх ба Суурь баримт бичгүүд",
+                        body: `
+                            <p class="mb-2"><strong>Түүхэн замнал:</strong> НТӨ 1750 онд Вавилоны <em>Хаммурапи хааны хууль</em>, 1215 онд Английн хаан Жоны гарын үсэг зурсан <em>Магна Харта</em> (хааны эрхийг хязгаарласан гэрээ), 1776 онд АНУ-ын Тусгаар тогтнолын тунхаглал.</p>
+                            <p><strong>Хүний эрхийн түгээмэл тунхаглал (ХЭТТ):</strong> 1948 оны 12-р сарын 10-нд НҮБ баталсан. Дэлхийн 370 гаруй хэлээр орчуулагдаж Гиннесийн номд бичигдсэн.</p>
+                        `
+                    },
+                    {
+                        heading: "4.2. Хүний эрхийн 8 үндсэн зарчим",
+                        body: `
+                            <ul class="list-disc pl-5 space-y-1">
+                                <li><strong>Хүний эрхэм зэргийг хүндэтгэх:</strong> Хүн бүр үнэ цэнэтэй.</li>
+                                <li><strong>Ялгаварлан гадуурхахгүй байх:</strong> Нас, хүйс, арьс өнгө, гарал үүслээр алагчлахгүй байх.</li>
+                                <li><strong>Салшгүй байх:</strong> Төрөөс өгсөн хишиг биш, төрөхөд заяасан эрх.</li>
+                                <li><strong>Түгээмэл байх:</strong> Дэлхийн хаана ч хүн бүрд хамаарна.</li>
+                                <li><strong>Хуваагдашгүй ба Харилцан хамааралтай:</strong> Нэг эрх зөрчигдөхөд бусад эрх мөн зөрчигдөнө.</li>
+                                <li><strong>Тэгш байх ба Хариуцлагатай байх:</strong> Эрх эдлэхийн зэрэгцээ бусдын эрхийг хүндэтгэнэ.</li>
+                            </ul>
+                        `
+                    },
+                    {
+                        heading: "4.3 - 4.5. Эрх тэгш байдал, Хязгаарлалт ба Төрийн үүрэг",
+                        body: `
+                            <p class="mb-2"><strong>Эрх эдлэгч ба Үүрэг хүлээгч:</strong> Хүн бүр <em>Эрх эдлэгч</em>, харин Төр нь <em>Үүрэг хүлээгч</em> (Хүндэтгэх, Хангах, Хамгаалах, Ахиц дэвшил гаргах 4 үүрэгтэй).</p>
+                            <p><strong>Хүний эрхийг хязгаарлах нь:</strong> Зөвхөн <em>хуульд заасан үндэслэлээр</em> бусдын эрх, үндэсний аюулгүй байдлыг хамгаалах (жишээ нь: гоц халдварт өвчний үед хөл хорио тогтоох) зорилгоор хязгаарлаж болно.</p>
+                        `
+                    }
+                ],
+                quests: [
+                    {
+                        type: "quiz",
+                        points: 25,
+                        question: "1-р даваа: 1215 онд Английн хаан Жон гарын үсэг зурж, хэмжээгүй эрхт хааны эрх мэдлийг анх хуулиар хязгаарласан түүхэн баримт бичиг аль нь вэ?",
+                        options: [
+                            "Хаммурапи хааны хууль",
+                            "Магна Харта (Magna Carta)",
+                            "Хүний эрхийн түгээмэл тунхаглал",
+                            "НҮБ-ын дүрэм"
+                        ],
+                        correct: 1,
+                        explanation: "Зөв! 1215 оны Магна Харта нь үндсэн хуульт ёс, хүний эрхийн түүхийн чухал эхлэл болсон."
+                    },
+                    {
+                        type: "classify",
+                        points: 25,
+                        instruction: "2-р даваа (Хүний эрхийн зарчим): Дараах тайлбаруудыг тохирох зарчимтай нь холбоно уу.",
+                        categories: ["Салшгүй байх зарчим", "Харилцан хамааралтай байх", "Түр тусгай арга хэмжээ"],
+                        items: [
+                            { text: "Хүний эрх бол төрөөс өгсөн хишиг биш, төрөхөд хамт заяасан", cat: 0 },
+                            { text: "Сурч боловсрох эрх зөрчигдвөл хөдөлмөрлөх эрх мөн зөрчигдөнө", cat: 1 },
+                            { text: "Эмзэг бүлгийн хүүхдүүдэд хичээлийн хэрэгсэл үнэгүй олгох", cat: 2 }
+                        ]
+                    },
+                    {
+                        type: "scenario",
+                        points: 25,
+                        title: "3-р даваа: Хүний эрхийг хязгаарлах үндэслэл",
+                        scenario: "Аймагт гоц халдварт өвчин дэгдсэн тул орон нутгийн захиргаанаас иргэдийн зорчих эрхийг 14 хоног хязгаарлаж хөл хорио тогтоожээ. Энэ нь зөв үү?",
+                        options: [
+                            "Буруу, хүний эрхийг ямар ч үед хязгаарлаж болохгүй",
+                            "Зөв, нийтийн эрүүл мэнд, бусдын амьд явах эрхийг хамгаалах үүднээс хуулийн дагуу хязгаарлаж болно",
+                            "Зөвхөн хүүхдүүдэд үйлчилнэ"
+                        ],
+                        correct: 1,
+                        explanation: "Яг зөв! ХЭТТ-ын 29-р зүйлд зааснаар нийтийн сайн сайхан, бусдын эрхийг хамгаалах зорилгоор хуулийн хүрээнд хязгаарлаж болно."
+                    },
+                    {
+                        type: "quiz",
+                        points: 25,
+                        question: "4-р даваа: Хүний эрхийн харилцаанд 'Эрх эдлэгч' болон 'Үүрэг хүлээгч' нь хэн бэ?",
+                        options: [
+                            "Эрх эдлэгч - Төр, Үүрэг хүлээгч - Хүүхэд",
+                            "Эрх эдлэгч - Хүн (Иргэн), Үүрэг хүлээгч - Төр",
+                            "Хоёулаа зөвхөн цагдаагийн байгууллага",
+                            "Хэн ч үүрэг хүлээхгүй"
+                        ],
+                        correct: 1,
+                        explanation: "Маш зөв! Хүн бүр эрх эдлэгч бөгөөд төр нь иргэдийнхээ эрхийг хүндэтгэх, хангах, хамгаалах үүрэг хүлээгч юм."
+                    }
+                ]
+            },
+            {
+                id: 5,
+                biome: "Нутгийн Удирдлагын Ордон",
+                icon: "🏰",
+                color: "#7e22ce",
+                title: "V БҮЛЭГ: ОРОН НУТГИЙН УДИРДЛАГА",
+                subtitle: "Нутгийн өөрөө удирдах ёс, ИТХ, ИНХ ба хүүхдийн оролцоо",
+                summary: "Орон нутгийн эрх мэдэл иргэдээс эхтэй бөгөөд шийдвэр гаргах үйл явцад хүүхдүүд хэрхэн оролцох тухай.",
+                lessons: [
+                    {
+                        heading: "5.1. Орон нутгийн удирдлагын тогтолцоо",
+                        body: `
+                            <p class="mb-2">Монгол Улсын Үндсэн хуулийн 3.1-д <em>“Монгол Улсад засгийн бүх эрх ард түмний мэдэлд байна”</em> гэж заасан. Орон нутгийн удирдлага нь <strong>Нутгийн өөрөө удирдах ёс</strong> болон <strong>Төрийн удирдлага</strong>-ыг хослуулна:</p>
+                            <ul class="list-disc pl-5 space-y-1">
+                                <li><strong>Баг, хороо:</strong> <em>Иргэдийн Нийтийн Хурал (ИНХ)</em> (иргэд шууд оролцоно) ба Баг, хорооны Засаг дарга.</li>
+                                <li><strong>Сум, дүүрэг, аймаг, нийслэл:</strong> <em>Иргэдийн Төлөөлөгчдийн Хурал (ИТХ)</em> (иргэд төлөөлөгчдөө сонгоно) ба Засаг дарга (төрийн удирдлагыг хэрэгжүүлнэ).</li>
+                            </ul>
+                        `
+                    },
+                    {
+                        heading: "5.2. Бодлого, шийдвэр гаргах 6 үе шат",
+                        body: `
+                            <p>Орон нутгийн түвшинд шийдвэр гаргах дараалал:</p>
+                            <p class="font-bold text-[#4a3219] bg-[#e6d5a7] p-2 border border-[#b59e63] rounded mt-1">
+                                1. Санаачлах ➔ 2. Боловсруулах ➔ 3. Хэлэлцэх ➔ 4. Батлах (Тогтоол/Захирамж) ➔ 5. Хэрэгжүүлэх ➔ 6. Үнэлгээ хийх
+                            </p>
+                        `
+                    },
+                    {
+                        heading: "5.3. Шийдвэр гаргахад хүүхдүүд оролцох нь",
+                        body: `
+                            <p>Хүүхдүүд <strong>Хүүхдийн нэгдсэн зөвлөл</strong>, сурагчдын өөрөө удирдах байгууллага (Мини парламент), албан захидал бичих, санал асуулгад оролцох замаар орон нутгийн шийдвэр гаргагчдад дуу хоолойгоо хүргэх эрхтэй. Жишээ нь: Өвөрхангайн Хужирт сумын сурагчид <em>“Сурагчдын нэг өдөр”</em> аян өрнүүлж сургууль завсардалтыг бууруулах шийдвэр гаргаж байв.</p>
+                        `
+                    }
+                ],
+                quests: [
+                    {
+                        type: "classify",
+                        points: 25,
+                        instruction: "1-р даваа (Удирдлагын бүтэц): Орон нутгийн удирдлагын байгууллагуудыг зөв ангилна уу.",
+                        categories: ["Нутгийн өөрөө удирдах байгууллага", "Төрийн удирдлага"],
+                        items: [
+                            { text: "Баг, хорооны Иргэдийн Нийтийн Хурал (ИНХ)", cat: 0 },
+                            { text: "Аймаг, сумын Иргэдийн Төлөөлөгчдийн Хурал (ИТХ)", cat: 0 },
+                            { text: "Аймаг, нийслэл, сум, дүүргийн Засаг дарга", cat: 1 }
+                        ]
+                    },
+                    {
+                        type: "quiz",
+                        points: 25,
+                        question: "2-р даваа: Орон нутагт бодлого, шийдвэр гаргах 6 үе шатны ЗӨВ дараалал аль нь вэ?",
+                        options: [
+                            "Батлах ➔ Хэрэгжүүлэх ➔ Санаачлах ➔ Хэлэлцэх",
+                            "Санаачлах ➔ Боловсруулах ➔ Хэлэлцэх ➔ Батлах ➔ Хэрэгжүүлэх ➔ Үнэлгээ хийх",
+                            "Хэлэлцэх ➔ Үнэлгээ хийх ➔ Санаачлах ➔ Батлах",
+                            "Санаачлах ➔ Батлах ➔ Боловсруулах ➔ Хэлэлцэх"
+                        ],
+                        correct: 1,
+                        explanation: "Яг зөв! Аливаа шийдвэр эхлээд санаачлагдаж, боловсруулагдаж, хэлэлцэгдсэний дараа батлагдаж хэрэгждэг."
+                    },
+                    {
+                        type: "scenario",
+                        points: 25,
+                        title: "3-р даваа: Хүүхдийн оролцоо ба Тоглоомын талбай",
+                        scenario: "Сумын ИТХ ганц байдаг хүүхдийн тоглоомын талбайг буулгаж худалдааны төв барихаар болжээ. 8-р ангийн сурагчид энэ шийдвэрт хэрхэн хууль ёсны дагуу нөлөөлөх вэ?",
+                        options: [
+                            "Барилгын хашааг шөнө нурааж эвдэх",
+                            "Хүүхдийн нэгдсэн зөвлөлөөр дамжуулан санал цуглуулж, ИТХ-д албан захидал хүргүүлэн хэлэлцүүлэгт оролцох",
+                            "Юу ч хийхгүй дуугүй өнгөрөх"
+                        ],
+                        correct: 1,
+                        explanation: "Гайхалтай! Хүүхдийн нэгдсэн зөвлөл болон албан ёсны санал, захидлаар дамжуулан шийдвэр гаргагчдад нөлөөлөх нь иргэний зөв оролцоо юм."
+                    },
+                    {
+                        type: "quiz",
+                        points: 25,
+                        question: "4-р даваа: Монгол Улсын Үндсэн хуульд зааснаар орон нутгийн эрх мэдлийн эх үндэс хаана оршдог вэ?",
+                        options: [
+                            "Зөвхөн гадаадын хөрөнгө оруулагчдад",
+                            "Ард түмэн буюу тухайн орон нутгийн иргэдэд",
+                            "Зөвхөн Засаг даргын тамгын газарт",
+                            "Сургуулийн захиргаанд"
+                        ],
+                        correct: 1,
+                        explanation: "Баяр хүргэе! Та 8-р ангийн Нийгэм судлалын бүх 5 ертөнцийг амжилттай судалж дууслаа!"
+                    }
+                ]
+            }
+        ];
+
+        // ==========================================
+        // 3. STATE MANAGEMENT (In-Memory + Safe Storage)
+        // ==========================================
+        const STORAGE_KEY = 'niigem_viii_mc_students_v1';
+        let studentsDB = []; // Array of student records
+        let currentStudent = null;
+        let selectedAvatarIcon = '🧑';
+        let currentChapterId = null;
+        let currentQuestIndex = 0;
+        let chapterEarnedPoints = 0;
+
+        function selectAvatar(icon, el) {
+            playSound('click');
+            selectedAvatarIcon = icon;
+            document.querySelectorAll('#avatar-selector .avatar-card').forEach(c => c.classList.remove('selected'));
+            el.classList.add('selected');
+        }
+
+        function spawnParticles(emoji = '💎', count = 12) {
+            for (let i = 0; i < count; i++) {
+                const p = document.createElement('div');
+                p.className = 'xp-particle';
+                p.textContent = emoji;
+                p.style.left = (window.innerWidth / 2 + (Math.random() - 0.5) * 120) + 'px';
+                p.style.top = (window.innerHeight / 2) + 'px';
+                const tx = (Math.random() - 0.5) * 320 + 'px';
+                const ty = (-80 - Math.random() * 200) + 'px';
+                p.style.setProperty('--tx', tx);
+                p.style.setProperty('--ty', ty);
+                document.body.appendChild(p);
+                setTimeout(() => p.remove(), 950);
+            }
+        }
+
+        function showAdvancementToast(title, subtitle, icon = '🏆') {
+            const container = document.getElementById('advancement-container');
+            const toast = document.createElement('div');
+            toast.className = 'mc-advancement-toast';
+            toast.innerHTML = `
+                <div class="text-3xl bg-[#333] p-1.5 border-2 border-black">${icon}</div>
+                <div>
+                    <div class="text-[11px] font-black text-[#fcee4b] uppercase tracking-wider">Амжилт нээгдлээ!</div>
+                    <div class="text-sm font-black text-white">${title}</div>
+                    <div class="text-xs text-gray-300">${subtitle}</div>
+                </div>
+            `;
+            container.appendChild(toast);
+            setTimeout(() => toast.remove(), 4100);
+        }
+
+        // Load saved classroom progress if available
+        function loadDB() {
+            try {
+                const raw = window.localStorage.getItem(STORAGE_KEY);
+                if (raw) {
+                    studentsDB = JSON.parse(raw);
+                }
+            } catch (e) {
+                studentsDB = [];
+            }
+        }
+
+        function saveDB() {
+            try {
+                window.localStorage.setItem(STORAGE_KEY, JSON.stringify(studentsDB));
+            } catch (e) {
+                // Fallback to in-memory state if storage restricted
+            }
+        }
+
+        loadDB();
+
+        // ==========================================
+        // 4. NAVIGATION & ROLE AUTHENTICATION
+        // ==========================================
+        function showSection(sectionId) {
+            const sections = ['home-view', 'student-map-view', 'chapter-arena-view', 'teacher-dashboard-view'];
+            sections.forEach(id => {
+                document.getElementById(id).classList.add('hidden');
+            });
+            document.getElementById(sectionId).classList.remove('hidden');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function goHome() {
+            playSound('click');
+            if (currentStudent) {
+                backToMap();
+            } else {
+                showSection('home-view');
+            }
+        }
+
+        function logoutRole() {
+            playSound('click');
+            currentStudent = null;
+            currentChapterId = null;
+            document.getElementById('student-hud').classList.add('hidden');
+            document.getElementById('student-hud').classList.remove('flex');
+            document.getElementById('guest-nav').classList.remove('hidden');
+            showSection('home-view');
+        }
+
+        // Student Login
+        function startStudentSession() {
+            playSound('click');
+            const nameInput = document.getElementById('student-name-input').value.trim();
+            const classInput = document.getElementById('student-class-input').value;
+
+            if (!nameInput || nameInput.length < 2) {
+                showMsgModal("⚠️", "Нэрээ оруулна уу", "Аялал эхлүүлэхийн өмнө өөрийн овог, нэрийг заавал бичнэ үү.");
+                return;
+            }
+
+            // Find existing student or create new
+            let existing = studentsDB.find(s => s.name.toLowerCase() === nameInput.toLowerCase() && s.className === classInput);
+            if (!existing) {
+                existing = {
+                    id: Date.now().toString(),
+                    name: nameInput,
+                    className: classInput,
+                    avatar: selectedAvatarIcon,
+                    scores: { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 },
+                    completed: { 1: false, 2: false, 3: false, 4: false, 5: false },
+                    teacherNote: "",
+                    lastActive: new Date().toLocaleTimeString('mn-MN', { hour: '2-digit', minute: '2-digit' })
+                };
+                studentsDB.push(existing);
+                saveDB();
+            } else {
+                existing.avatar = selectedAvatarIcon;
+                existing.lastActive = new Date().toLocaleTimeString('mn-MN', { hour: '2-digit', minute: '2-digit' });
+                saveDB();
+            }
+
+            currentStudent = existing;
+            updateStudentHUD();
+            renderChaptersMap();
+            showAdvancementToast("Аялалд тавтай морил!", `${existing.name} ертөнцөд нэвтэрлээ`, existing.avatar || '⛏️');
+
+            document.getElementById('guest-nav').classList.add('hidden');
+            document.getElementById('student-hud').classList.remove('hidden');
+            document.getElementById('student-hud').classList.add('flex');
+            showSection('student-map-view');
+        }
+
+        function updateStudentHUD() {
+            if (!currentStudent) return;
+            const totalDiamonds = Object.values(currentStudent.scores).reduce((a, b) => a + b, 0);
+            const completedCount = Object.values(currentStudent.completed).filter(Boolean).length;
+
+            // Calculate Player Rank
+            let rank = "Шинэ аялагч";
+            if (totalDiamonds >= 450) rank = "👑 Нийгмийн Их Барилгачин";
+            else if (totalDiamonds >= 300) rank = "💎 Алмазан Шинжээч";
+            else if (totalDiamonds >= 150) rank = "⚔️ Идэвхтэй Иргэн";
+            else if (totalDiamonds >= 50) rank = "🧱 Судлаач";
+
+            document.getElementById('hud-student-avatar').textContent = currentStudent.avatar || '🧑';
+            document.getElementById('hud-student-name').textContent = currentStudent.name;
+            document.getElementById('hud-student-class').textContent = currentStudent.className;
+            document.getElementById('hud-student-rank').textContent = rank;
+            document.getElementById('hud-diamonds').textContent = totalDiamonds;
+            document.getElementById('hud-levels').textContent = `${completedCount}/5`;
+
+            const percent = Math.round((totalDiamonds / 500) * 100);
+            document.getElementById('map-progress-text').textContent = `${percent}% (${totalDiamonds} / 500 💎)`;
+            document.getElementById('map-xp-fill').style.width = `${percent}%`;
+
+            // Render Hotbar Inventory Slots
+            const hotbar = document.getElementById('inventory-hotbar');
+            if (hotbar) {
+                const badges = [
+                    { id: 1, icon: '🏘️', label: 'Нийгмийн Түлхүүр' },
+                    { id: 2, icon: '📜', label: 'Соёлын Судар' },
+                    { id: 3, icon: '💰', label: 'Алтан Зоос' },
+                    { id: 4, icon: '⚖️', label: 'Шударга Ёсны Бамбай' },
+                    { id: 5, icon: '👑', label: 'Удирдлагын Титэм' }
+                ];
+                hotbar.innerHTML = badges.map(b => {
+                    const unlocked = currentStudent.completed[b.id];
+                    return `
+                        <div class="mc-slot w-11 h-11 flex items-center justify-center relative group" title="${unlocked ? b.label + ' (Авсан)' : b.label + ' (Түгжээтэй)'}">
+                            <span class="text-xl ${unlocked ? '' : 'opacity-25 grayscale'}">${b.icon}</span>
+                            ${unlocked ? '<span class="absolute -top-1 -right-1 text-[10px]">✨</span>' : ''}
+                        </div>
+                    `;
+                }).join('');
+            }
+        }
+
+        // Teacher Modal & Code Check (Niigem2026)
+        function openTeacherModal() {
+            playSound('click');
+            document.getElementById('teacher-code-input').value = '';
+            document.getElementById('teacher-login-error').classList.add('hidden');
+            document.getElementById('teacher-login-modal').classList.remove('hidden');
+            setTimeout(() => document.getElementById('teacher-code-input').focus(), 100);
+        }
+
+        function closeTeacherModal() {
+            document.getElementById('teacher-login-modal').classList.add('hidden');
+        }
+
+        function verifyTeacherCode() {
+            const code = document.getElementById('teacher-code-input').value.trim();
+            if (code === 'Niigem2026') {
+                playSound('levelup');
+                closeTeacherModal();
+                renderTeacherTable();
+                showSection('teacher-dashboard-view');
+            } else {
+                playSound('wrong');
+                document.getElementById('teacher-login-error').classList.remove('hidden');
+            }
+        }
+
+        // ==========================================
+        // 5. STUDENT MAP & CHAPTER RENDERING
+        // ==========================================
+        function renderChaptersMap() {
+            const grid = document.getElementById('chapters-grid');
+            grid.innerHTML = '';
+
+            CHAPTERS_DATA.forEach(chap => {
+                const score = currentStudent.scores[chap.id] || 0;
+                const isDone = currentStudent.completed[chap.id];
+
+                const card = document.createElement('div');
+                card.className = `mc-panel p-5 flex flex-col justify-between transition transform hover:-translate-y-1 ${isDone ? 'ring-4 ring-[#17dd62]' : ''}`;
+                card.innerHTML = `
+                    <div>
+                        <div class="flex items-center justify-between mb-3">
+                            <span class="text-xs font-black px-2.5 py-1 text-white border-2 border-black" style="background-color: ${chap.color}">
+                                ${chap.biome}
+                            </span>
+                            <span class="text-3xl">${chap.icon}</span>
+                        </div>
+                        <h3 class="font-black text-lg text-gray-900 mb-1">${chap.title}</h3>
+                        <p class="text-xs font-bold text-gray-600 mb-2">${chap.subtitle}</p>
+                        <p class="text-xs text-gray-700 mb-4 leading-relaxed">${chap.summary}</p>
+                    </div>
+                    <div class="space-y-3 pt-3 border-t-2 border-gray-400">
+                        <div class="flex items-center justify-between text-xs font-bold">
+                            <span>Цуглуулсан оноо:</span>
+                            <span class="text-sm font-black text-[#0d7a6d]">${score} / 100 💎</span>
+                        </div>
+                        <div class="flex gap-2">
+                            <button onclick="openChapter(${chap.id}, 'read')" class="mc-btn mc-btn-gold flex-1 py-2 text-xs">
+                                📖 Унших
+                            </button>
+                            <button onclick="openChapter(${chap.id}, 'play')" class="mc-btn mc-btn-green flex-1 py-2 text-xs">
+                                ${isDone ? '🔄 Дахин тоглох' : '⚔️ Үе давах'}
+                            </button>
+                        </div>
+                    </div>
+                `;
+                grid.appendChild(card);
+            });
+        }
+
+        function backToMap() {
+            playSound('click');
+            updateStudentHUD();
+            renderChaptersMap();
+            showSection('student-map-view');
+        }
+
+        function openChapter(chapterId, initialTab = 'read') {
+            playSound('click');
+            currentChapterId = chapterId;
+            const chap = CHAPTERS_DATA.find(c => c.id === chapterId);
+
+            // Render Header
+            document.getElementById('arena-header').innerHTML = `
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div class="flex items-center gap-3">
+                        <span class="text-4xl">${chap.icon}</span>
+                        <div>
+                            <span class="text-xs font-black px-2 py-0.5 text-white border border-black" style="background-color: ${chap.color}">${chap.biome}</span>
+                            <h2 class="text-xl sm:text-2xl font-black text-gray-900 mt-1">${chap.title}</h2>
+                        </div>
+                    </div>
+                    <div class="bg-[#262626] text-white px-4 py-2 border-2 border-black text-center">
+                        <div class="text-[11px] text-gray-400">Энэ бүлгийн оноо</div>
+                        <div id="arena-chap-score" class="font-black text-[#4aedd9] text-lg">${currentStudent.scores[chap.id]} / 100 💎</div>
+                    </div>
+                </div>
+            `;
+
+            // Render Textbook Lessons
+            const bookContainer = document.getElementById('book-content');
+            bookContainer.innerHTML = `
+                <div class="border-b-2 border-[#cbb88a] pb-3">
+                    <h3 class="font-black text-xl text-[#4a3219]">📜 СУРАХ БИЧГИЙН ТОВЧ АГУУЛГА</h3>
+                    <p class="text-xs text-[#6e4e2c]">Доорх сэдвүүдийг анхааралтай уншаад дараагийн хэсэгт даалгавраа ажиллана уу.</p>
+                </div>
+            ` + chap.lessons.map(lesson => `
+                <div class="bg-[#fff9e6] p-4 sm:p-5 border-2 border-[#cbb88a] rounded shadow-sm">
+                    <h4 class="font-black text-base sm:text-lg text-[#2b6cb0] mb-2">${lesson.heading}</h4>
+                    <div class="text-sm text-[#2b1d0e] leading-relaxed space-y-2">${lesson.body}</div>
+                </div>
+            `).join('');
+
+            switchArenaTab(initialTab);
+            showSection('chapter-arena-view');
+        }
+
+        function switchArenaTab(tab) {
+            playSound('click');
+            const readPanel = document.getElementById('arena-read-panel');
+            const playPanel = document.getElementById('arena-play-panel');
+            const readBtn = document.getElementById('tab-read-btn');
+            const playBtn = document.getElementById('tab-play-btn');
+
+            if (tab === 'read') {
+                readPanel.classList.remove('hidden');
+                playPanel.classList.add('hidden');
+                readBtn.classList.add('ring-4', 'ring-black');
+                playBtn.classList.remove('ring-4', 'ring-black');
+            } else {
+                readPanel.classList.add('hidden');
+                playPanel.classList.remove('hidden');
+                playBtn.classList.add('ring-4', 'ring-black');
+                readBtn.classList.remove('ring-4', 'ring-black');
+                startChapterQuests();
+            }
+        }
+
+        // ==========================================
+        // 6. INTERACTIVE MINI-GAME QUEST ENGINE
+        // ==========================================
+        function startChapterQuests() {
+            currentQuestIndex = 0;
+            chapterEarnedPoints = 0;
+            renderCurrentQuest();
+        }
+
+        function renderCurrentQuest() {
+            const chap = CHAPTERS_DATA.find(c => c.id === currentChapterId);
+            const container = document.getElementById('quest-container');
+
+            // If all quests in chapter finished
+            if (currentQuestIndex >= chap.quests.length) {
+                playSound('levelup');
+                const wasAlreadyCompleted = currentStudent.completed[chap.id];
+                // Update student record if new high score
+                if (chapterEarnedPoints > currentStudent.scores[chap.id]) {
+                    currentStudent.scores[chap.id] = chapterEarnedPoints;
+                }
+                if (chapterEarnedPoints >= 50) {
+                    currentStudent.completed[chap.id] = true;
+                    spawnParticles('💎', 18);
+                    if (!wasAlreadyCompleted) {
+                        showAdvancementToast(`${chap.icon} ${chap.biome}`, "Шинэ ертөнцийг амжилттай эзэллээ!", "🏆");
+                    }
+                }
+                currentStudent.lastActive = new Date().toLocaleTimeString('mn-MN', { hour: '2-digit', minute: '2-digit' });
+                saveDB();
+                updateStudentHUD();
+                document.getElementById('arena-chap-score').textContent = `${currentStudent.scores[chap.id]} / 100 💎`;
+
+                const passed = chapterEarnedPoints >= 50;
+                container.innerHTML = `
+                    <div class="text-center py-6 space-y-4">
+                        <div class="text-6xl">${passed ? '🏆' : '🧱'}</div>
+                        <h3 class="text-2xl font-black text-gray-900">
+                            ${passed ? 'БАЯР ХҮРГЭЕ! ҮЕИЙГ АМЖИЛТТАЙ ДАВЛАА!' : 'ДАХИН ОРОЛДООД ҮЗЭЭРЭЙ!'}
+                        </h3>
+                        <p class="text-base text-gray-700">
+                            Та энэ бүлгийн даалгавраас <span class="font-black text-[#0d7a6d] text-xl">${chapterEarnedPoints} / 100 💎</span> оноо цуглууллаа.
+                        </p>
+                        <div class="bg-[#262626] text-white max-w-md mx-auto p-4 border-2 border-black text-sm">
+                            ${passed 
+                                ? 'Таны үр дүн Багшийн хяналтын самбарт амжилттай бүртгэгдлээ.' 
+                                : 'Үе давахын тулд дор хаяж 50 оноо авах шаардлагатай. Сурах бичгээ дахин уншаад оролдоорой.'}
+                        </div>
+                        <div class="flex flex-wrap justify-center gap-3 pt-4">
+                            <button onclick="startChapterQuests()" class="mc-btn mc-btn-gold px-5 py-2.5 text-sm">🔄 Дахин ажиллах</button>
+                            <button onclick="backToMap()" class="mc-btn mc-btn-green px-6 py-2.5 text-sm">🗺️ Дараагийн бүлэг рүү очих</button>
+                        </div>
+                    </div>
+                `;
+                return;
+            }
+
+            const quest = chap.quests[currentQuestIndex];
+            const progressHtml = `
+                <div class="flex items-center justify-between mb-4 pb-3 border-b-2 border-gray-400">
+                    <div class="flex items-center gap-2">
+                        <span class="bg-black text-[#fcee4b] text-xs font-black px-2.5 py-1">ДАВАА ${currentQuestIndex + 1} / ${chap.quests.length}</span>
+                        <span class="text-xs font-bold text-gray-700">Шагнал: +${quest.points} 💎</span>
+                    </div>
+                    <div class="text-xs font-black text-[#0d7a6d]">Энэ үед цуглуулсан: ${chapterEarnedPoints} 💎</div>
+                </div>
+            `;
+
+            // Render based on Quest Type
+            if (quest.type === 'quiz' || quest.type === 'scenario') {
+                container.innerHTML = `
+                    ${progressHtml}
+                    ${quest.title ? `<div class="text-xs font-black text-[#b82c2c] uppercase mb-1">${quest.title}</div>` : ''}
+                    ${quest.scenario ? `<div class="bg-[#fff9e6] border-2 border-[#866043] p-4 mb-4 text-sm text-gray-900 font-medium">${quest.scenario}</div>` : ''}
+                    <h4 class="text-base sm:text-lg font-black text-gray-900 mb-4">${quest.question || 'Хамгийн зөв шийдлийг сонгоно уу:'}</h4>
+                    <div class="space-y-3" id="quiz-options">
+                        ${quest.options.map((opt, idx) => `
+                            <button onclick="handleQuizAnswer(${idx})" class="mc-btn w-full text-left p-3.5 text-sm sm:text-base flex items-center gap-3">
+                                <span class="bg-black/40 px-2.5 py-1 text-xs font-black">${['А', 'Б', 'В', 'Г'][idx]}</span>
+                                <span>${opt}</span>
+                            </button>
+                        `).join('')}
+                    </div>
+                    <div id="quest-feedback" class="hidden mt-5 p-4 border-2 border-black text-sm"></div>
+                `;
+            } else if (quest.type === 'classify') {
+                // Interactive Block Sorting Game
+                container.innerHTML = `
+                    ${progressHtml}
+                    <h4 class="text-base sm:text-lg font-black text-gray-900 mb-2">${quest.instruction}</h4>
+                    <p class="text-xs text-gray-600 mb-4">Доорх блок тус бүрийн харгалзах ангиллыг сонгоод "Шалгах" товчийг дарна уу.</p>
+                    <div class="space-y-3 mb-5">
+                        ${quest.items.map((item, idx) => `
+                            <div class="mc-panel-dark p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                                <div class="font-bold text-sm text-[#fcee4b] flex items-center gap-2">
+                                    <span>🧱</span> <span>${item.text}</span>
+                                </div>
+                                <select id="classify-select-${idx}" class="mc-input px-3 py-2 text-xs sm:text-sm sm:w-64">
+                                    <option value="-1">-- Ангилал сонгох --</option>
+                                    ${quest.categories.map((cat, cIdx) => `<option value="${cIdx}">${cat}</option>`).join('')}
+                                </select>
+                            </div>
+                        `).join('')}
+                    </div>
+                    <button id="classify-submit-btn" onclick="handleClassifySubmit()" class="mc-btn mc-btn-green px-6 py-2.5 text-sm">
+                        ✔ ХАРИУЛТЫГ ШАЛГАХ
+                    </button>
+                    <div id="quest-feedback" class="hidden mt-5 p-4 border-2 border-black text-sm"></div>
+                `;
+            } else if (quest.type === 'math') {
+                // Interactive Economic Calculation Game
+                container.innerHTML = `
+                    ${progressHtml}
+                    <div class="text-xs font-black text-[#0d7a6d] uppercase mb-1">${quest.title}</div>
+                    <div class="bg-[#fff9e6] border-2 border-[#866043] p-4 mb-4 text-sm sm:text-base font-bold text-gray-900">
+                        ${quest.prompt}
+                    </div>
+                    <div class="flex flex-wrap items-center gap-3 mb-4">
+                        <input type="number" id="math-answer-input" placeholder="Хариуг тоогоор бичнэ үү..." class="mc-input px-4 py-2.5 text-base w-60">
+                        <span class="font-bold text-sm">${quest.unit}</span>
+                        <button id="math-submit-btn" onclick="handleMathSubmit()" class="mc-btn mc-btn-green px-5 py-2.5 text-sm">
+                            ✔ Тооцооллыг шалгах
+                        </button>
+                    </div>
+                    <div class="text-xs text-gray-600">💡 Зөвлөмж: ${quest.hint}</div>
+                    <div id="quest-feedback" class="hidden mt-5 p-4 border-2 border-black text-sm"></div>
+                `;
+            }
+        }
+
+        function handleQuizAnswer(selectedIndex) {
+            const chap = CHAPTERS_DATA.find(c => c.id === currentChapterId);
+            const quest = chap.quests[currentQuestIndex];
+            const buttons = document.querySelectorAll('#quiz-options button');
+            buttons.forEach(b => b.disabled = true);
+
+            const isCorrect = selectedIndex === quest.correct;
+            const feedback = document.getElementById('quest-feedback');
+            feedback.classList.remove('hidden');
+
+            if (isCorrect) {
+                playSound('correct');
+                spawnParticles('💎', 8);
+                chapterEarnedPoints += quest.points;
+                buttons[selectedIndex].classList.add('mc-btn-green');
+                feedback.className = 'mt-5 p-4 border-2 border-black bg-[#d4edda] text-[#155724] text-sm';
+                feedback.innerHTML = `
+                    <div class="font-black text-base mb-1">💎 ЗӨВ ХАРИУЛЛАА! (+${quest.points} оноо)</div>
+                    <p class="mb-3">${quest.explanation}</p>
+                    <button onclick="nextQuest()" class="mc-btn mc-btn-green px-5 py-2 text-xs">Дараагийн даваа ➔</button>
+                `;
+            } else {
+                playSound('wrong');
+                buttons[selectedIndex].classList.add('mc-btn-red');
+                buttons[quest.correct].classList.add('mc-btn-green');
+                feedback.className = 'mt-5 p-4 border-2 border-black bg-[#f8d7da] text-[#721c24] text-sm';
+                feedback.innerHTML = `
+                    <div class="font-black text-base mb-1">❌ БУРУУ БАЙНА!</div>
+                    <p class="mb-3">${quest.explanation}</p>
+                    <button onclick="nextQuest()" class="mc-btn px-5 py-2 text-xs">Дараагийн даваа ➔</button>
+                `;
+            }
+        }
+
+        function handleClassifySubmit() {
+            const chap = CHAPTERS_DATA.find(c => c.id === currentChapterId);
+            const quest = chap.quests[currentQuestIndex];
+            let allSelected = true;
+            let correctCount = 0;
+
+            quest.items.forEach((item, idx) => {
+                const val = parseInt(document.getElementById(`classify-select-${idx}`).value);
+                if (val === -1) allSelected = false;
+                if (val === item.cat) correctCount++;
+            });
+
+            if (!allSelected) {
+                showMsgModal("⚠️", "Дутуу байна", "Бүх блокийн ангиллыг сонгосны дараа шалгана уу.");
+                return;
+            }
+
+            document.getElementById('classify-submit-btn').disabled = true;
+            const feedback = document.getElementById('quest-feedback');
+            feedback.classList.remove('hidden');
+
+            if (correctCount === quest.items.length) {
+                playSound('correct');
+                spawnParticles('✨', 10);
+                chapterEarnedPoints += quest.points;
+                feedback.className = 'mt-5 p-4 border-2 border-black bg-[#d4edda] text-[#155724] text-sm';
+                feedback.innerHTML = `
+                    <div class="font-black text-base mb-1">💎 БҮХ БЛОКИЙГ ЯГ ЗӨВ АНГИЛЛАА! (+${quest.points} оноо)</div>
+                    <p class="mb-3">Та ойлголтуудыг маш сайн ялгаж сурсан байна.</p>
+                    <button onclick="nextQuest()" class="mc-btn mc-btn-green px-5 py-2 text-xs">Дараагийн даваа ➔</button>
+                `;
+            } else {
+                playSound('wrong');
+                const partial = Math.round((correctCount / quest.items.length) * quest.points);
+                chapterEarnedPoints += partial;
+                feedback.className = 'mt-5 p-4 border-2 border-black bg-[#fff3cd] text-[#856404] text-sm';
+                feedback.innerHTML = `
+                    <div class="font-black text-base mb-1">⚠️ ${quest.items.length}-аас ${correctCount}-ийг зөв ангиллаа (+${partial} оноо)</div>
+                    <p class="mb-2">Зөв хариултууд:</p>
+                    <ul class="list-disc pl-5 mb-3 text-xs">
+                        ${quest.items.map(it => `<li><b>${it.text}</b> ➔ ${quest.categories[it.cat]}</li>`).join('')}
+                    </ul>
+                    <button onclick="nextQuest()" class="mc-btn px-5 py-2 text-xs">Дараагийн даваа ➔</button>
+                `;
+            }
+        }
+
+        function handleMathSubmit() {
+            const chap = CHAPTERS_DATA.find(c => c.id === currentChapterId);
+            const quest = chap.quests[currentQuestIndex];
+            const val = parseFloat(document.getElementById('math-answer-input').value);
+
+            if (isNaN(val)) {
+                showMsgModal("⚠️", "Тоо оруулна уу", "Тооцооллын хариуг тоогоор бичнэ үү.");
+                return;
+            }
+
+            document.getElementById('math-submit-btn').disabled = true;
+            const feedback = document.getElementById('quest-feedback');
+            feedback.classList.remove('hidden');
+
+            if (val === quest.answer) {
+                playSound('correct');
+                spawnParticles('💰', 10);
+                chapterEarnedPoints += quest.points;
+                feedback.className = 'mt-5 p-4 border-2 border-black bg-[#d4edda] text-[#155724] text-sm';
+                feedback.innerHTML = `
+                    <div class="font-black text-base mb-1">💎 ТООЦООЛОЛ ЗӨВ БАЙНА! (+${quest.points} оноо)</div>
+                    <p class="mb-3">${quest.explanation}</p>
+                    <button onclick="nextQuest()" class="mc-btn mc-btn-green px-5 py-2 text-xs">Дараагийн даваа ➔</button>
+                `;
+            } else {
+                playSound('wrong');
+                feedback.className = 'mt-5 p-4 border-2 border-black bg-[#f8d7da] text-[#721c24] text-sm';
+                feedback.innerHTML = `
+                    <div class="font-black text-base mb-1">❌ ТООЦООЛОЛ БУРУУ БАЙНА</div>
+                    <p class="mb-3">${quest.explanation}</p>
+                    <button onclick="nextQuest()" class="mc-btn px-5 py-2 text-xs">Дараагийн даваа ➔</button>
+                `;
+            }
+        }
+
+        function nextQuest() {
+            playSound('click');
+            currentQuestIndex++;
+            renderCurrentQuest();
+        }
+
+        // ==========================================
+        // 7. TEACHER DASHBOARD & GRADING SYSTEM
+        // ==========================================
+        function getGradeBadge(totalScore) {
+            const pct = (totalScore / 500) * 100;
+            if (pct >= 90) return `<span class="bg-[#17dd62] text-black font-black px-2 py-0.5 border border-black text-xs">A (Онц)</span>`;
+            if (pct >= 80) return `<span class="bg-[#4aedd9] text-black font-black px-2 py-0.5 border border-black text-xs">B (Сайн)</span>`;
+            if (pct >= 70) return `<span class="bg-[#fcee4b] text-black font-black px-2 py-0.5 border border-black text-xs">C (Дунд)</span>`;
+            if (pct >= 60) return `<span class="bg-orange-400 text-black font-black px-2 py-0.5 border border-black text-xs">D (Хангалттай)</span>`;
+            return `<span class="bg-gray-300 text-gray-800 font-bold px-2 py-0.5 border border-black text-xs">Судалж буй</span>`;
+        }
+
+        function renderTeacherTable() {
+            const filter = document.getElementById('teacher-class-filter').value;
+            const filtered = filter === 'ALL' ? studentsDB : studentsDB.filter(s => s.className === filter);
+
+            // Update Top Stats
+            document.getElementById('stat-total-students').textContent = filtered.length;
+            if (filtered.length > 0) {
+                const sumScores = filtered.reduce((acc, s) => acc + Object.values(s.scores).reduce((a, b) => a + b, 0), 0);
+                const avg = Math.round(sumScores / filtered.length);
+                const completedAll = filtered.filter(s => Object.values(s.completed).every(Boolean)).length;
+                document.getElementById('stat-avg-score').textContent = `${avg} 💎`;
+                document.getElementById('stat-completed-all').textContent = `${completedAll} сурагч`;
+                document.getElementById('stat-avg-percent').textContent = `${Math.round((avg / 500) * 100)}%`;
+            } else {
+                document.getElementById('stat-avg-score').textContent = '0';
+                document.getElementById('stat-completed-all').textContent = '0';
+                document.getElementById('stat-avg-percent').textContent = '0%';
+            }
+
+            const tbody = document.getElementById('teacher-students-tbody');
+            if (filtered.length === 0) {
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="11" class="p-8 text-center text-gray-500 font-bold">
+                            Одоогоор бүртгэгдсэн сурагч алга байна. Сурагчид нэвтэрч даалгавар ажиллахад энд шууд харагдана.
+                        </td>
+                    </tr>
+                `;
+                return;
+            }
+
+            tbody.innerHTML = filtered.map((s, idx) => {
+                const total = Object.values(s.scores).reduce((a, b) => a + b, 0);
+                return `
+                    <tr class="hover:bg-gray-100">
+                        <td class="p-3 font-bold">${idx + 1}</td>
+                        <td class="p-3">
+                            <div class="font-black text-gray-900">${s.name}</div>
+                            <div class="text-[11px] text-gray-500">Сүүлд идэвхтэй: ${s.lastActive || '-'}</div>
+                        </td>
+                        <td class="p-3 font-bold text-gray-700">${s.className}</td>
+                        ${[1, 2, 3, 4, 5].map(cId => `
+                            <td class="p-3 text-center">
+                                <span class="inline-block px-2 py-0.5 text-xs font-black border border-black ${s.completed[cId] ? 'bg-[#d4edda] text-[#155724]' : 'bg-gray-100 text-gray-600'}">
+                                    ${s.scores[cId]}
+                                </span>
+                            </td>
+                        `).join('')}
+                        <td class="p-3 text-center font-black text-[#0d7a6d] text-base">${total} / 500</td>
+                        <td class="p-3 text-center">${getGradeBadge(total)}</td>
+                        <td class="p-3 text-center">
+                            <input type="text" value="${s.teacherNote || ''}" 
+                                onchange="updateTeacherNote('${s.id}', this.value)"
+                                placeholder="Үнэлгээ бичих..." 
+                                class="border-2 border-gray-400 px-2 py-1 text-xs w-36 focus:border-black outline-none">
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        function updateTeacherNote(studentId, note) {
+            const st = studentsDB.find(s => s.id === studentId);
+            if (st) {
+                st.teacherNote = note;
+                saveDB();
+            }
+        }
+
+        function addDemoStudents() {
+            playSound('click');
+            const demos = [
+                {
+                    id: 'demo-1', name: 'Батбаяр Тэмүүлэн', className: '8А анги',
+                    scores: { 1: 100, 2: 100, 3: 75, 4: 100, 5: 100 },
+                    completed: { 1: true, 2: true, 3: true, 4: true, 5: true },
+                    teacherNote: 'Маш идэвхтэй оролцсон', lastActive: '11:20'
+                },
+                {
+                    id: 'demo-2', name: 'Ганзориг Анужин', className: '8А анги',
+                    scores: { 1: 100, 2: 75, 3: 100, 4: 50, 5: 0 },
+                    completed: { 1: true, 2: true, 3: true, 4: true, 5: false },
+                    teacherNote: '5-р бүлгээ гүйцээх', lastActive: '11:35'
+                },
+                {
+                    id: 'demo-3', name: 'Доржсүрэн Эрхэмбаяр', className: '8Б анги',
+                    scores: { 1: 75, 2: 50, 3: 25, 4: 0, 5: 0 },
+                    completed: { 1: true, 2: true, 3: false, 4: false, 5: false },
+                    teacherNote: 'Эдийн засгийн тооцоог давтах', lastActive: '11:42'
+                }
+            ];
+            demos.forEach(d => {
+                if (!studentsDB.some(s => s.id === d.id)) {
+                    studentsDB.push(d);
+                }
+            });
+            saveDB();
+            renderTeacherTable();
+            showMsgModal("✅", "Жишээ сурагчид нэмэгдлээ", "Хичээлийн явцыг хэрхэн хянахыг харуулах 3 жишээ сурагчийн мэдээлэл нэмэгдлээ.");
+        }
+
+        function exportGradesCSV() {
+            playSound('click');
+            if (studentsDB.length === 0) {
+                showMsgModal("⚠️", "Мэдээлэл алга", "Татах сурагчийн дүн одоогоор алга байна.");
+                return;
+            }
+            let csv = "\uFEFF№,Сурагчийн нэр,Анги,I Бүлэг,II Бүлэг,III Бүлэг,IV Бүлэг,V Бүлэг,Нийт оноо,Багшийн тэмдэглэл\n";
+            studentsDB.forEach((s, i) => {
+                const total = Object.values(s.scores).reduce((a, b) => a + b, 0);
+                csv += `${i+1},"${s.name}","${s.className}",${s.scores[1]},${s.scores[2]},${s.scores[3]},${s.scores[4]},${s.scores[5]},${total},"${s.teacherNote || ''}"\n`;
+            });
+            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `Niigem_Sudlal_8_Unelgee_${new Date().toISOString().slice(0,10)}.csv`;
+            a.click();
+        }
+
+        function confirmClearAllData() {
+            showMsgModal(
+                "🗑️",
+                "Бүх бүртгэлийг устгах уу?",
+                "Ангийн бүх сурагчдын оноо, ахицын түүх устах болно.",
+                true,
+                () => {
+                    studentsDB = [];
+                    saveDB();
+                    renderTeacherTable();
+                    closeMsgModal();
+                }
+            );
+        }
+
+        // ==========================================
+        // 8. CUSTOM MODAL HELPER (REPLACES ALERT/CONFIRM)
+        // ==========================================
+        function showMsgModal(icon, title, body, isConfirm = false, onConfirm = null) {
+            document.getElementById('msg-modal-icon').textContent = icon;
+            document.getElementById('msg-modal-title').textContent = title;
+            document.getElementById('msg-modal-body').textContent = body;
+            const actions = document.getElementById('msg-modal-actions');
+
+            if (isConfirm && onConfirm) {
+                actions.innerHTML = `
+                    <button onclick="closeMsgModal()" class="mc-btn px-4 py-2 text-sm">Болих</button>
+                    <button id="modal-confirm-yes" class="mc-btn mc-btn-red px-5 py-2 text-sm">Тийм, устгах</button>
+                `;
+                document.getElementById('modal-confirm-yes').onclick = onConfirm;
+            } else {
+                actions.innerHTML = `<button onclick="closeMsgModal()" class="mc-btn mc-btn-green px-6 py-2 text-sm">Ойлголоо</button>`;
+            }
+            document.getElementById('custom-msg-modal').classList.remove('hidden');
+        }
+
+        function closeMsgModal() {
+            document.getElementById('custom-msg-modal').classList.add('hidden');
+        }
+    </script>
+</body>
+</html>
